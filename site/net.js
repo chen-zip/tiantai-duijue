@@ -40,6 +40,13 @@ function routeKey(e) {
     if (e.target.tagName !== 'INPUT') e.preventDefault();
     return;
   }
+  // 豆包换肤彩蛋：选角阶段 D+B 由 game.js 的 baoKey 处理，客机同样生效。
+  if (role === 'guest' && typeof phase !== 'undefined' && phase === 'select' && (e.code === 'KeyD' || e.code === 'KeyB')) {
+    e.stopImmediatePropagation(); e.preventDefault();
+    if (e.type === 'keyup') baoKey(e.code, false);
+    else if (!e.repeat) baoKey(e.code, true);
+    return;
+  }
   if (role !== 'guest' || !gameKeys.has(k) || k === 'KeyM' || k === 'KeyV') return;
   e.stopImmediatePropagation();
   if (e.target.tagName === 'INPUT' && e.type === 'keydown') return;
@@ -277,6 +284,9 @@ function onMessage(d) {
     case 'x':
       _sound(d.n);
       break;
+    case 'baoSkin':
+      if (role === 'host' && peerIn) toggleBao(1);
+      break;
     case 'choose':
       if (role !== 'host' || !peerIn || phase !== 'select') break;
       if (d.action === 'ready') confirmPick(1);
@@ -289,6 +299,7 @@ function onMessage(d) {
         stopVoice(); stopBgm(); paused = false;
       }
       for (const i of [0, 1]) if (draft[i] !== d.d.p[i]) lastPick[i] = tick;
+      draftSkin.splice(0, 2, ...(d.d.skins || [0, 0]));
       draft = d.d.p.slice();
       ready = d.d.r.slice();
       if (!beforeSelect) beforeSelect = { paused: false, phase: 'home', tick: 0, line: 0 };
@@ -334,7 +345,7 @@ setInterval(() => {
   if (typeof phase === 'undefined') return;
   if (phase === 'select') {
     if (!selSent) { panel.classList.remove('show'); hint.classList.remove('show'); }
-    raw({ t: 'sel', d: { p: draft.slice(), r: ready.slice() } });
+    raw({ t: 'sel', d: { p: draft.slice(), skins: draftSkin.slice(), r: ready.slice() } });
     selSent = true;
   } else if (selSent) {
     selSent = false;
@@ -355,7 +366,7 @@ function startSnapLoop() {
 
 /* ── 房主：开局通知（客机据此建角色）── */
 function matchPayload() {
-  return { picks: picks.slice(), names: names.slice(), score: score.slice(), round: round };
+  return { picks: picks.slice(), skins: baoSkin.slice(), names: names.slice(), score: score.slice(), round: round };
 }
 function sendMatchIfPlaying() {
   if (role !== 'host' || !peerIn) return;
@@ -377,6 +388,8 @@ function applyMatch(d) {
   if (!d || !d.picks) return;
   if (!(typeof loaded !== 'undefined' && loaded)) { pendingMatch = d; return; }
   window.NETLAST = null;
+  clearBaoKeys();
+  baoSkin.splice(0, 2, ...(d.skins || [0, 0]));
   picks = d.picks.slice();
   names = (d.names || picks.map(n => roster[n].name)).slice();
   bot = false;
