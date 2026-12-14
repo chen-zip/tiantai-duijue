@@ -2,7 +2,7 @@
 
 一个运行在浏览器里的 16:9 横版格斗小游戏，原本是单文件 HTML（84MB，素材全部 base64 内嵌），现在拆分为可部署工程，并自己实现了 WebSocket 房间联机，支持两人异地对战。
 
-**原版在线试玩（键位以部署版本为准）**：<https://rooftop-fight-online.app.workbuddy.host/?sharecode=YYB7NETV7Y>
+**原版在线试玩（键位以部署版本为准）**：<https://tiantai-duel-ten.app.workbuddy.host/?sharecode=OUTNCHS6RF>
 
 ## 联机对战
 
