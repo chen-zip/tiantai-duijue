@@ -31,14 +31,22 @@ const GAME_KEYS = new Set(['KeyA', 'KeyD', 'KeyW', 'KeyS', 'KeyF', 'KeyG', 'KeyH
   'KeyJ', 'KeyK', 'KeyL', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
   'Enter', 'Space', 'Escape', 'KeyC', 'KeyQ', 'KeyP', 'KeyM', 'KeyV', 'Numpad1', 'Numpad2', 'Numpad3', 'NumpadEnter']);
 addEventListener('keydown', e => {
-  if (role !== 'guest' || !GAME_KEYS.has(e.code)) return;
+  if (role !== 'guest') return;
+  if (phase === 'select' && (e.code === 'KeyD' || e.code === 'KeyB')) {
+    e.stopImmediatePropagation(); e.preventDefault();
+    if (!e.repeat) baoKey(e.code, true);
+    return;
+  }
+  if (!GAME_KEYS.has(e.code)) return;
   e.stopImmediatePropagation(); e.preventDefault();
   try { if (typeof unlock === 'function') unlock(); } catch (err) { }
   if (e.repeat) return;
   window.NETKEYS.add(e.code); window.netSendKeys();
 }, true);
 addEventListener('keyup', e => {
-  if (role !== 'guest' || !GAME_KEYS.has(e.code)) return;
+  if (role !== 'guest') return;
+  if (phase === 'select') baoKey(e.code, false);
+  if (!GAME_KEYS.has(e.code)) return;
   e.stopImmediatePropagation();
   window.NETKEYS.delete(e.code); window.netSendKeys();
 }, true);
@@ -240,8 +248,12 @@ function onMessage(d) {
     case 'x':
       _sound(d.n);
       break;
+    case 'baoSkin':
+      if (role === 'host' && peerIn) toggleBao(1);
+      break;
     case 'sel':
       if (role !== 'guest' || !d.d) break;
+      draftSkin.splice(0, 2, ...(d.d.skins || [0, 0]));
       draft = d.d.p.slice();
       viewOff = d.d.v.slice();
       ready = d.d.r.slice();
@@ -286,7 +298,7 @@ setInterval(() => {
   if (role !== 'host' || !peerIn) return;
   if (typeof phase === 'undefined') return;
   if (phase === 'select') {
-    raw({ t: 'sel', d: { p: draft.slice(), v: viewOff.slice(), r: ready.slice() } });
+    raw({ t: 'sel', d: { p: draft.slice(), skins: draftSkin.slice(), v: viewOff.slice(), r: ready.slice() } });
     selSent = true;
   } else if (selSent) {
     selSent = false;
@@ -307,7 +319,7 @@ function startSnapLoop() {
 
 /* ── 房主：开局通知（客机据此建角色）── */
 function matchPayload() {
-  return { picks: picks.slice(), names: names.slice(), score: score.slice(), round: round };
+  return { picks: picks.slice(), skins: baoSkin.slice(), names: names.slice(), score: score.slice(), round: round };
 }
 function sendMatchIfPlaying() {
   if (role !== 'host' || !peerIn) return;
@@ -327,6 +339,8 @@ function applyMatch(d) {
   if (!d || !d.picks) return;
   if (!(typeof loaded !== 'undefined' && loaded)) { pendingMatch = d; return; }
   window.NETLAST = null;
+  clearBaoKeys();
+  baoSkin.splice(0, 2, ...(d.skins || [0, 0]));
   picks = d.picks.slice();
   names = (d.names || picks.map(n => roster[n].name)).slice();
   bot = false;
