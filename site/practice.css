@@ -1,0 +1,31 @@
+/* Local play controls share the 16:9 stage with the canvas. */
+.sideAction, #trainOptions {
+  top:77%; height:6.4%; background:#211736f5; border:.16cqw solid #9075b5;
+  box-shadow:0 .27cqw #090516; gap:.68cqw; color:#fff6de; font-size:1.6cqw;
+}
+.sideAction:hover,#trainOptions:hover {border-color:#ffd956;color:#ffd956}
+.sideAction kbd {font:inherit;font-size:1.18cqw;border:.1cqw solid #b1a2d2;padding:.04cqw .34cqw}
+#level {right:62.7%;width:17.8%}
+#level b {color:#69ecff;font-weight:normal}
+#train {left:62.7%;width:14%;border-color:#60e4e0;color:#74f4f1}
+#trainOptions {top:20%;left:44.7%;width:10.6%;height:4%;font-size:1.2cqw;z-index:1}
+#practicePanel {position:absolute;inset:0;display:grid;place-items:center;background:#0a071ccf;z-index:8}
+.practiceCard {width:57cqw;padding:1.7cqw 2.2cqw;background:linear-gradient(145deg,#30244f,#16122e 75%);
+ border:.25cqw solid #a08fc0;box-shadow:.5cqw .5cqw #090616;font-size:1.42cqw}
+.practiceCard header,.practiceCard footer,.practiceGrid label {display:flex;align-items:center;justify-content:space-between}
+.practiceCard header {border-bottom:.12cqw solid #625381;padding-bottom:1cqw;margin-bottom:1.1cqw}
+.practiceCard header strong {font-size:2.6cqw;color:#ffda54}
+.practiceCard header span {font:1.15cqw Pixel,sans-serif;color:#c1aedf}
+.practiceGrid {display:grid;grid-template-columns:1fr 1fr;gap:.55cqw 1.4cqw}
+.practiceGrid label {background:#120d25bd;padding:.48cqw .8cqw;min-height:3.12cqw;cursor:pointer}
+.practiceGrid select {width:13.5cqw;padding:.25cqw;font:1.3cqw Pixel,sans-serif;background:#392d54;border:.12cqw solid #8871ac;color:#fff}
+.practiceGrid label:has(:disabled) {opacity:.48;cursor:default}
+#practiceFlags {margin-top:1.12cqw}
+#practiceFlags input {accent-color:#61e7ec;width:1.48cqw;height:1.48cqw;cursor:pointer}
+#practiceTip {color:#a4efff;min-height:3.9cqw;display:flex;align-items:center;font-size:1.23cqw}
+.practiceCard button {position:relative;font-size:1.45cqw;background:#473968;padding:.64cqw 1.6cqw;box-shadow:0 .25cqw #080519}
+.practiceCard button:hover {filter:brightness(1.23)}
+#practiceResume {background:#ffdb56;color:#221931}
+body:has(main.training) #netbtn,body:has(main.training) #netpanel {display:none!important}
+main.training:not(.selecting) nav {bottom:1.99%}
+main.training .matchRule,main:not(.training) .trainingRule {display:none}

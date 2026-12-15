@@ -183,21 +183,47 @@ const moves={
 };
 const reachFor=(p,m)=>moves[m].reach*(p.rage>0?RAGE.reach:1)*(p.dome>0?DOME.reach:1);
 const buffed=p=>(p.bao&&(p.action==='wave'||p.shield>0))||!!p.dash||p.rage>0||p.bear>0||p.ride>0||p.dome>0;
+const GUARD={max:100,breakSeconds:.65,recoveryDelay:1.5,regen:22,
+ cost:{punch:12,hook:18,kick:25,air:22,wave:30,bolt:12,sweep:25,ram:60,
+       pulse:12,pulseEnd:24,rocket:10,missile:30,bar:12}};
+function guardStep(p,dt){
+ if(p.broken>0){
+  p.broken=Math.max(0,p.broken-dt);
+  if(p.broken<1e-8){
+   p.broken=0;p.guardHP=GUARD.max;p.guardDelay=0;
+   if(p.stun<=dt+1e-8)p.stun=0;
+  }
+ }else if(p.guardDelay>0)p.guardDelay=Math.max(0,p.guardDelay-dt);
+ else p.guardHP=Math.min(GUARD.max,p.guardHP+GUARD.regen*dt);
+}
+function takeDamage(p,amount,guarded=false){
+ const remaining=absorbShield(p,amount);
+ const infinite=training&&practice.life;
+ const damage=infinite&&!p.bear?remaining:Math.min(remaining,Math.max(0,p.hp-(p.bear>0?1:0)));
+ p.hp=Math.max(infinite?1:0,p.hp-damage);
+ if(remaining>damage&&p.bear>0)note(p,'保留 1 血',.4);
+ if(training)practiceDamage(p,damage,guarded);
+ return damage;
+}
 function fighter(i){
  const role=picks[i];
  return {i,role,bao:role===BAO,skin:baoSkin[i],pulses:0,shield:0,shieldTicks:0,wang:role===0,lu:role===1,dragon:role===2,fan:role===3,yaru:role===4,harry:role===5,qin:role===6,cuffed:false,rocket:null,dash:null,rider:role===7,arr:null,pig:role===8,sew:null,pin:0,dot:0,barCd:0,drainT:Math.round(10/step),gid:role===8?6:(role===7?5:(role===6?4:(role===5?3:(role===4?2:(role===2?1:0))))),freeze:0,slow:0,yaruGlow:0,dome:0,
   cry:-1,bear:0,cast:0,ride:0,rage:0,armor:0,pending:false,specialSpent:false,
   x:i?1040:400,y:0,face:i?-1:1,dx:0,vy:0,walk:0,speed:0,hp:MAX_HP,trail:MAX_HP,power:35,
   stun:0,block:0,guard:false,guardTime:0,flash:0,action:null,age:0,buffer:'',life:0,land:0,
+  guardHP:GUARD.max,guardDelay:0,broken:0,domeTouch:false,
   chain:0,combo:0,link:0,note:'',noteT:0};
 }
 let demo=null;
 function setup(home=false,next=false){
+ if(home||window.NETROLE)training=false;
  demo=null;remotePause=false;remoteVoice=null;
  stopVoice();stopBgm();stopUlt();zhuSeq=null;names=picks.map(n=>roster[n].name);if(!next){round=1;score=[0,0]}
  players=[fighter(0),fighter(1)];clock=60;phase=home?'home':'intro';counter=1.65;paused=false;win=-1;
  if(home)for(const p of players)if(p.lu)p.x=p.i?1066:374;
- freeze=shake=aiTime=0;shots=[];rockets=[];fx=[];aiKeys=[];aiTap=[];clearKeys();
+ freeze=shake=0;shots=[];rockets=[];fx=[];clearKeys();
+ resetCpu();
+ if(training)resetPractice(next);
  if(!home){sound('ready');if(!next&&players.some(p=>p.lu))say('join')}
 }
 function clearKeys(){
@@ -207,6 +233,8 @@ function clearKeys(){
 
 // 必杀独立于拳脚输入。命中停顿、特写和被挑空时都保留一次有效输入。
 function requestSpecial(p){
+ if(p.broken>0)return;
+ if(training&&practice.repeatSpecial&&(p.rocket||p.arr))return;
  if(p.cuffed){note(p,'已被逮捕');sound('low');return}
  if(p.pending||p.cast||p.action==='wave')return;
  if(p.specialSpent){note(p,'本回合必杀已用');sound('low');return}
@@ -220,8 +248,8 @@ function startSpecial(p){
  if(phase==='play'){
   // 实际发动才扣次数。预览和浮空预输入都不消耗本回合的必杀。
   if(p.specialSpent){p.pending=false;return}
-  p.specialSpent=!p.dragon;
-  p.power=0;p.armor=ARMOR_TICKS;
+  p.specialSpent=!p.dragon&&!(training&&practice.repeatSpecial);
+  p.power=training&&practice.energy?100:0;p.armor=ARMOR_TICKS;
   o.combo=o.link=0;
  }
  p.pending=false;p.guard=p.hit=false;
@@ -402,7 +430,10 @@ function arrestStep(p,dt){
   p.x=A.fromX+(A.carX-A.fromX)*s;
   p.speed=0;p.dx=0;p.action=null;p.face=sign(A.carX-A.fromX)||p.face;
  }
- if(A.t>6)p.arr=null;
+ if(A.t>6){
+  p.arr=null;
+  if(training&&practice.repeatSpecial)p.cuffed=false;
+ }
 }
 function rocketTick(dt){
  for(const r of rockets){
@@ -467,12 +498,11 @@ function statusStep(p){
   const o=players[1-p.i],ok=[1,3,4,5,6,7,BAO].indexOf(o.role)>=0;
   p.drainT=Math.round(10/step);
   if(ok&&o.hp>0){
-   const drain=absorbShield(o,20);
-   o.hp=Math.max(0,o.hp-drain);
+   const drain=takeDamage(o,20);
    const _heal=Math.round(p.hp*.2);
    p.hp=Math.min(MAX_HP,p.hp+_heal);
    note(p,'吸血 -'+drain+'  +'+_heal,1.1);
-   note(o,drain?'被吸血 -'+drain:'星盾吸收',1.1);
+   note(o,drain?'被吸血 -'+drain:o.bear?'保留 1 血':'星盾吸收',1.1);
    sparks(o.x,ground-o.y-150,'#ff4d6d',22,'ring',p.face);
    sparks(p.x,ground-p.y-150,'#7bff8d',16,'ring',p.face);
    sound('boom');
@@ -497,7 +527,7 @@ function netSnap(){
    sl:Math.round(q.slow*100),be:Math.round(q.bear),ra:Math.round(q.rage),ri:Math.round(q.ride),
    do:Math.round(q.dome),pi:Math.round(q.pin*100),cu:q.cuffed?1:0,tr:Math.round(q.trail),
    sc:q.sew?Math.round(q.sew.chg):0,sx:q.sew?Math.round(q.sew.x):0,
-   gd:q.guard?1:0,sp:Math.round(q.speed),wk:Math.round(q.walk*100),ln:Math.round(q.land*100),
+   gd:q.guard?1:0,gh:Math.ceil(q.guardHP),gb:q.broken,sp:Math.round(q.speed),wk:Math.round(q.walk*100),ln:Math.round(q.land*100),
    fl:Math.round(q.flash*100),dh:q.dash?[q.dash.d,Math.round(q.dash.t*1000)]:0,
    nt:q.note||"",nt2:Math.round(q.noteT*100)})),
   s:shots.map(s=>({x:Math.round(s.x),y:Math.round(s.y),i:s.i,d:s.d,bolt:!!s.bolt,pulse:s.pulse})),
@@ -533,7 +563,7 @@ function netApply(o,dt){
   p.cast=d.cast||0;p.cry=(d.cry??-1000)/1000;p.armor=d.armor||0;p.specialSpent=!!d.spent;
   p.combo=d.combo||0;p.link=d.link||0;p.yaruGlow=d.glow||0;
   p.rocket=d.base||null;p.arr=d.arr||null;p.shield=d.sh||0;p.shieldTicks=d.stt||0;
-  p.hp=d.hp;p.power=d.pw;
+  p.hp=d.hp;p.power=d.pw;p.guardHP=d.gh??GUARD.max;p.broken=d.gb||0;
   if(k>=1){p.x=d.x/10;p.y=d.y/10}
   else{p.x+=(d.x/10-p.x)*k;p.y+=(d.y/10-p.y)*k}
   p.face=d.f;p.action=d.a;p.age=d.ag/1000;
@@ -578,6 +608,7 @@ function botPlan(dt){
  else { aiTap=[r<.68?4:5];if(dist>194)aiKeys=[forward] }
 }
 function advance(p,o,dt){
+ guardStep(p,dt);
  const cpu=bot&&p.i===1;
  const down=k=>cpu?aiKeys.includes(k):held.has(keys[p.i][k]);
  const tap=k=>cpu?aiTap.includes(k):pressed.has(keys[p.i][k]);
@@ -593,10 +624,10 @@ function advance(p,o,dt){
   p.age+=dt*(p.bear>0?LU.speed:1)*(p.slow>0?.7:1)*(p.dome>0?DOME.speed:1);
   if(p.age>=moves[p.action].total){p.action=null;p.age=0}
  }
- if((tap(4)||tap(5))&&!p.cuffed){
+ if((tap(4)||tap(5))&&!p.cuffed&&!p.broken){
   p.buffer=tap(5)?'kick':'punch';p.life=.155;
  }
- const free=!p.action&&!p.stun&&!p.block&&!p.freeze;
+ const free=!p.action&&!p.stun&&!p.block&&!p.freeze&&!p.broken;
  p.guard=(free&&down(3)&&p.y===0)||p.block>0;
  p.guardTime=p.guard?p.guardTime+dt:0;
  if(free&&!p.guard&&tap(2)&&p.y===0){
@@ -625,7 +656,7 @@ function advance(p,o,dt){
   sound('wave')
  }
  let target=direction*(p.y>0?445:410);
- if(p.guard||p.stun||p.freeze>0||(p.action&&p.y===0))target=0;
+ if(p.guard||p.stun||p.broken||p.freeze>0||(p.action&&p.y===0))target=0;
  p.speed+=(target-p.speed)*Math.min(1,dt*(p.y?7:24));
  if(Math.abs(p.speed)<1)p.speed=0;
  p.walk+=Math.abs(p.speed)*dt/220;
@@ -643,26 +674,37 @@ function strike(p,o,m,d,shotY){
  const fire=p.rage>0&&!heavy&&!bolt;
  // 先计算格挡和狂暴伤害，再限制黑熊形态下能扣掉的体力。
  const incoming=base*(fire?RAGE.damage:1);
- const damage=Math.min(absorbShield(o,incoming),Math.max(0,o.hp-(o.bear>0?1:0)));
- o.hp-=damage;
+ const damage=takeDamage(o,incoming,guard);
  const unstoppable=o.armor||o.dash;
  if(!unstoppable){
   o.dx=d*(guard&&m==='sweep'?moves.kick.push:a.push)*(guard?.44:1);o.speed=0;
  }
  if(guard){
   o.block=.15;changePower(o,perfect?18:7);note(o,perfect?'完美格挡':'格挡',.38);sound('block');
+  if(!perfect){
+   o.guardDelay=GUARD.recoveryDelay;
+   o.guardHP=Math.max(0,o.guardHP-(GUARD.cost[m]??12));
+   if(!o.guardHP){
+    o.guard=false;o.guardTime=o.block=o.life=o.link=o.combo=o.chain=0;
+    o.broken=o.stun=GUARD.breakSeconds;o.buffer='';o.pending=false;
+    note(o,'破防！',o.broken);sound('boom');shake=Math.max(shake,12);
+    sparks(o.x,ground-o.y-165,'#ff633f',26,'ring',d);
+   }
+  }
   if(perfect&&!heavy&&!bolt&&!p.armor&&!p.dash){p.action=null;p.stun=.27;p.dx=-d*390;p.chain=0}
  }else if(unstoppable){
   note(o,o.dash?'免控':'霸体',.28);
   changePower(o,damage*.97);sound('block')
  }else{
-  o.action=null;o.stun=a.stun;o.flash=.098;o.chain=0;o.combo=0;o.link=0;o.buffer='';o.noteT=0;
+  o.action=null;o.stun=Math.max(o.broken,a.stun);o.flash=.098;o.chain=0;o.combo=0;o.link=0;o.buffer='';o.noteT=0;
   if(m==='sweep')sweepImpact(o,d);
   p.combo++;p.link=.78;
+  // 近战、飞行物和被动攻击都可能同帧互击，双方受击后同时断连。
+  o.hitAt=tick;
+  if(p.hitAt===tick)p.combo=p.link=o.combo=o.link=0;
   if(heavy||m==='hook')o.vy=heavy?380:290;
   changePower(o,damage*.97);sound(heavy?'boom':'hit')
  }
- if(o.bear>0&&damage<incoming)note(o,'保留 1 血',.4);
  if(!heavy&&!pulse)changePower(p,guard?6:14);
  shake=Math.max(shake,guard?3:heavy?16:8);freeze=Math.max(freeze,guard?.033:heavy?.125:.063);
  if(!p.dash&&!bolt&&!pulse&&(o.x<134||o.x>W-134))p.dx=-d*(heavy?610:345);
@@ -678,13 +720,19 @@ function collision(){
   let mid=clamp((a.x+b.x)/2,116+gap/2,W-116-gap/2);a.x=mid-dir*gap/2;b.x=mid+dir*gap/2
  }
  for(const g of players){
-  if(g.dome<=0)continue;
   const e2=players[1-g.i];
-  if(!e2.dash&&Math.abs(e2.x-g.x)<DOME.radius){
+  const distance=Math.abs(e2.x-g.x);
+  if(!g.dome||e2.dash||distance>DOME.radius+1){g.domeTouch=false;continue}
+  if(distance<DOME.radius){
    const dir=sign(e2.x-g.x)||g.face;
-   e2.x=g.x+dir*DOME.radius;e2.dx=dir*620;e2.speed=0;
-   if(e2.action&&e2.age<moves[e2.action].wind)e2.action=null;
-   sparks(e2.x,ground-e2.y-150,'#b8ffd9',12,'ring',dir);
+   e2.x=clamp(g.x+dir*DOME.radius,116,W-116);
+   g.x=e2.x-dir*DOME.radius;
+   e2.speed=0;
+   if(!g.domeTouch){
+    g.domeTouch=true;e2.dx=dir*620;
+    if(e2.action&&e2.age<moves[e2.action].wind)e2.action=null;
+    sparks(e2.x,ground-e2.y-150,'#b8ffd9',12,'ring',dir);
+   }
   }
  }
  let events=[];
@@ -708,7 +756,7 @@ function collision(){
  }
  resolveProjectiles(events);
  for(const p of players)if(p.dash)motorContact(p,players[1-p.i],events);
- for(let e of events)strike(...e)
+ for(let e of events)strike(...e);
 }
 function advanceFx(dt){
  fx=fx.filter(s=>{s.t+=dt;if(s.vx!==undefined){s.x+=s.vx*dt;s.y+=s.vy*dt;if(s.type==='spark')s.vy+=900*dt}return s.t<s.ttl});
@@ -770,7 +818,7 @@ function update(dt){
    else{round++;setup(false,true)}
   }return
  }
- if(bot)botPlan(dt);
+ if(bot)planOpponent(dt);
  // 两人同帧按键时同种特写一起演出，不同特写排队，技能都能生效。
  const waiting=players.filter(p=>p.pending&&!p.y&&p.vy<=0);
  const banner=waiting.find(p=>!p.dragon);
@@ -786,7 +834,8 @@ function update(dt){
  rocketTick(dt);
  collision();
  for(const p of players)statusStep(p);
- clock=Math.max(0,clock-dt);
+ if(training)practiceStep(dt);
+ if(!training||!practice.time)clock=Math.max(0,clock-dt);
  const [a,b]=players;
  if(!a.hp||!b.hp||!clock){
   win=a.hp===b.hp?-1:a.hp>b.hp?0:1;
@@ -966,6 +1015,11 @@ function effect(e){
 }
 const nums=['01110110111101111011110111101101110','00100011000010000100001000010001110','11110000110001101110110001100011111','11110000110001101110000110001111110','00011001110101110011111110001100011','11111110001100011110000110001111110','01110110001100011110110111101101110','11111000110011001100011000110001100','01110110111101101110110111101101110','01110110111101101111000110001101110'];
 function timer(){
+ if(training&&practice.time){
+  text('训练',720,64,46,gold,9,'center',2);
+  text('×'+practice.speed,720,125,23,paper,5);
+  return;
+ }
  let str=String(Math.ceil(clock)).padStart(2,'0');
  for(let r of [8,0]){
   for(let j=0;j<2;j++){
@@ -1009,6 +1063,7 @@ function hud(p){
  text(cpu?'CPU':(i+1)+'P',pos(178),52,33,c,7,sideAlign,2);
  text(names[i],pos(cpu?248:232),49,names[i].length>4?31:40,paper,7,sideAlign,1.2);
  text(Math.ceil(p.hp)+' / '+MAX_HP,pos(174),93,19,'#ffffff',4,sideAlign,1);
+ if(phase!=='home')drawGuard(p,pos);
  if(p.sew&&phase==='play')sewStatus(p);
  else if((p.rocket||p.cuffed)&&phase==='play')rocketStatus(p);
  else if(p.dome>0&&phase==='play')domeStatus(p);
@@ -1280,6 +1335,7 @@ function draw(){
  }
  for(let s of shots)if(s.pulse)drawPulse(s);else if(s.bolt)drawBolt(s);else orb(s.x,s.y,s.i,1,s.d);
  fx.forEach(effect);
+ if(training&&practice.boxes&&phase==='play')drawTrainingBoxes();
  ctx.restore();
  const cries=players.filter(p=>p.cry>=0).sort((a,b)=>a.cry-b.cry);
  if(cries.length)shoutBanner(cries[0].cry,cries[1]?.cry===cries[0].cry?'双方':playerTag(cries[0].i),cries[0].role);
@@ -1292,7 +1348,7 @@ function draw(){
   text(result?(picks[0]===picks[1]?playerTag(win)+' ':'')+names[win]+' 获胜':win===-1?'平局':clock?'K.O.':'时间到',720,377,result?69:94,gold,14,'center',4);
   if(result||counter<1.6)text(score[0]+'  -  '+score[1],720,464,62,paper,12,'center',3)
  }
- controls();
+ if(training&&phase==='play')drawPractice();else controls();
  const caster=players.find(p=>p.cast>0);
  if(caster?.bao)baoBanner(caster);
  if(caster?.lu)drawLuBanner(caster);
@@ -1563,7 +1619,7 @@ function yaruStatus(p){
  rect(x+24,y+16,11,15,'#3d2c11');rect(x+21,y+12,5,4,'#fff8d0');
  text(frozen?'硬控3秒':'儒雅减速',x+52,y+20,22,'#ffe078',2,'left',1);
  text('攻速 -30%',x+166,y+20,22,paper,2,'left');
- text((Math.ceil(Math.max(0,left)*step*10)/10).toFixed(1)+' 秒',x+383,y+20,25,gold,2,'right',1);
+ text((Math.ceil(Math.max(0,left)*10-1e-8)/10).toFixed(1)+' 秒',x+383,y+20,25,gold,2,'right',1);
 }
 function drawLuBanner(p){
  const t=(LU.cut-p.cast)*step;
@@ -1635,7 +1691,7 @@ function pinStep(p,dt){
  p.dot=(p.dot||0)+SEW.dot*dt;
  if(p.dot>=1){
   const d=Math.floor(p.dot);p.dot-=d;
-  p.hp=Math.max(0,p.hp-absorbShield(p,d));
+  takeDamage(p,d);
  }
  if(p.pin<=0){p.pin=0;note(p,'束缚解除',.9);sparks(p.x,ground-140,'#9adcff',18,'ring',p.face)}
 }
@@ -2048,7 +2104,7 @@ let draft=picks.slice(),ready=[false,false],lastPick=[0,0],beforeSelect,yaruUsed
 // 只有在线房间限制选角归属。同机时仍可分别控制两栏。
 const localSide=()=>window.NETROLE==='guest'?1:window.NETROLE==='host'&&window.NETPEER?0:-1;
 const ownsSide=i=>localSide()<0||localSide()===i;
-const slotX=(side,index)=>27+side*888+(index%5)*102+(index>=5?51:0);
+const slotX=(side,index)=>27+side*888+(index%5)*102+(index>=5?(side?-24:24):0);
 const slotY=index=>index<5?539:631;
 const tips=[
  ['狂暴 8 秒，伤害提高 25%','攻击距离增加 50%'],
@@ -2075,13 +2131,13 @@ function portrait(role,side,x,y,size,bear=false,owner=side){
 function enterSelect(){
  if(phase==='select')return;
  if(phase==='home'&&!paused)setup(true);
- beforeSelect={bot,phase,paused,tick,line};
+ beforeSelect={bot,phase,paused,tick,line,training};
  draftSkin.splice(0,2,...baoSkin);clearBaoKeys();baoFocus=0;
  draft=picks.slice();ready=[false,false];lastPick=[tick,tick];
  clearKeys();stopVoice();paused=false;phase='select';sound('ui');sync();
 }
 function exitSelect(){
- stopVoice();({bot,phase,paused,tick,line}=beforeSelect);sync();
+ stopVoice();({bot,phase,paused,tick,line,training}=beforeSelect);sync();
 }
 function launchMatch(){
  if(phase==='select'){picks=draft.slice();baoSkin.splice(0,2,...draftSkin);clearBaoKeys()}
@@ -2152,9 +2208,9 @@ function initSelect(){
 }
 function syncSelect(){
  const side=localSide();
- $('changeMode').hidden=side>=0;
+ $('changeMode').hidden=side>=0||training;
  $('exitSelect').hidden=side===1;
- $('start').querySelector('b').textContent=side<0?'开始对战':ready[side]?'取消准备':'确认角色';
+ $('start').querySelector('b').textContent=training?'开始训练':side<0?'开始对战':ready[side]?'取消准备':'确认角色';
  $('start').querySelector('span').textContent=side===1?'1':'ENTER';
  document.querySelectorAll('#instructions .hints').forEach((row,i)=>{
   for(const btn of row.querySelectorAll('button'))btn.disabled=!ownsSide(i)
@@ -2272,14 +2328,14 @@ function drawSelect(){
  }
  const me=localSide();
  const status=me>=0?(ready[me]?'等待对手确认':ready[1-me]?'对手已就绪':'选择你的角色'):
-  bot?'选择角色和对手':ready[0]?'等待 2P 确认':ready[1]?'等待 1P 确认':'双方选择角色';
+  training?'选择角色和陪练':bot?'电脑 · '+levels[difficulty]:ready[0]?'等待 2P 确认':ready[1]?'等待 1P 确认':'双方选择角色';
  text(status,720,505,26,paper,5,'center',1);
  for(const i of [0,1]){
   const x=i?793:647,on=ready[i];
   cut(x-63,534,126,36,5,on?colors[i]:'#302543');
   text(playerTag(i)+(on?' 就绪':bot&&i?' 陪练':' 选角'),x,552,20,on?ink:colors[i],0,'center',.7);
  }
- text('每回合一次必杀，奶龙除外',720,689,20,'#c5bce0',3);
+ text(training?'训练中按 T 设置陪练':bot&&me<0?'N 切换难度':'每回合一次必杀，奶龙除外',720,689,20,'#c5bce0',3);
  rect(0,728,W,82,'#0c081e');rect(0,728,W,3,'#453759');
  ctx.restore();
 }
@@ -2331,6 +2387,7 @@ function previewStep(){
 }
 function sync(){
  const home=phase==='home',end=phase==='result',sel=phase==='select';
+ syncPractice();
  $('selection').hidden=!sel;
  document.querySelector('main').classList.toggle('selecting',sel);
 
@@ -2354,6 +2411,8 @@ function sync(){
  $('info').style.display=home||end?'':'none';$('pause').style.display=home||end?'none':'';
  $('cover').hidden=!paused;$('help').title=home||end?'操作说明 (Esc)':'暂停 (Esc)';
  $('title').textContent=home||end?'操作说明':'对战暂停';$('resume').textContent=home||end?'返回':'继续对战';
+ $('reset').textContent=training?'重新训练':'重新对战';
+ if(training&&!end){$('title').textContent='训练暂停';$('resume').textContent='继续训练'}
  $('back').hidden=home;$('reset').hidden=home||end;
  $('repick').hidden=home;
  $('credits').hidden=!picks.some(n=>n===0||n===1||n===7);
@@ -2369,10 +2428,11 @@ async function full(){
 }
 function start(){if(paused)pause();else if(phase==='home')enterSelect();else if(phase==='select')acceptSelection();else if(phase==='result')launchMatch()}
 function mode(){
- if(paused||localSide()>=0)return;
+ if(paused||localSide()>=0||(training&&phase==='select'))return;
  if(phase==='result'){setup(true);sync()}
  else if(phase==='home'||phase==='select'){bot=!bot;ready.fill(false);sound('ui');sync()}
 }
+initPractice();
 initSelect();
 for(let [id,fn] of Object.entries({start,mode,choose:enterSelect,peek:()=>previewSpecial(0),rightPeek:()=>previewSpecial(1),exitSelect,changeMode:mode,repick:enterSelect,audio:toggleSound,help:pause,resume:pause,back:()=>{setup(true);sync()},reset:()=>{setup();sync()},full})){
  $(id).onclick=()=>{if(!loaded)return;unlock();$(id).blur();fn()}
@@ -2381,6 +2441,7 @@ const valid=keys.flat(),aliases={Numpad1:'Digit1',Numpad2:'Digit2',Numpad3:'Digi
 window.addEventListener('keydown',e=>{
  if(!loaded||e.altKey||e.ctrlKey||e.metaKey)return;
  let k=aliases[e.code]||e.code;
+ if(practiceKey(e,k))return;
  if((k==='Enter'||k==='Space')&&document.activeElement.tagName==='BUTTON')return;
  if(phase==='select'&&!e.repeat&&baoKey(k,true)){e.preventDefault();unlock();return}
  if(!valid.includes(k)&&!['Enter','Space','Escape','KeyP','KeyM','KeyV','KeyC','KeyQ'].includes(k))return;
@@ -2394,7 +2455,7 @@ window.addEventListener('keydown',e=>{
  else if((k==='KeyL'||k==='Digit3')&&phase==='home')previewSpecial(Number(k==='Digit3'));
  else if(k==='Enter'||k==='Space')start();
  else if(!paused&&(phase==='intro'||phase==='play')){
-  held.add(k);if(phase==='play')pressed.add(k)
+  held.add(k);if(phase==='play'){pressed.add(k);if(training)recordKey(k)}
  }
 });
 window.addEventListener('keyup',e=>{baoKey(e.code,false);held.delete(aliases[e.code]||e.code)});
@@ -2411,7 +2472,7 @@ window.addEventListener('wheel',e=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden)blurGame()});
 function frame(now){
  if(!last)last=now;
- acc+=Math.min(.09,(now-last)/1000);last=now;
+ acc+=Math.min(.09,(now-last)/1000)*(training&&phase!=='select'?practice.speed:1);last=now;
  while(acc>=step){update(step);acc-=step}
  if(phase!==oldPhase)sync();
  syncVoice();ultTick();music();draw();
