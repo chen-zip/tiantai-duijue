@@ -10,7 +10,7 @@ const document={...element,createElement:()=>({...element}),getElementById:()=>e
  fonts:{load:()=>new Promise(()=>{})}};
 const context=vm.createContext({assert:require('node:assert/strict'),console,document,
  window:{addEventListener:noop},Image:class{decode(){}}});
-for(const name of ['opponent.js','practice.js','game.js']){
+for(const name of ['opponent.js','practice.js','duo.js','duo-art.js','game.js']){
  const src=fs.readFileSync(path.join(__dirname,'../site',name),'utf8');
  vm.runInContext(src,context,{filename:name});
 }
@@ -69,6 +69,36 @@ function checks(){
  assert.ok(!b.guard&&b.broken>0);
  advance(b,a,step);assert.ok(b.guard);assert.equal(b.guardHP,100);
 
+ [a,b]=match(FISH,CLAUDE);a.power=100;requestSpecial(a);assert.ok(!a.pending);
+ a.hp=90;startSpecial(a);
+ assert.equal(a.hp,130);assert.equal(a.armor,48);assert.ok(!a.cast&&!a.action&&a.specialSpent);
+ b.guard=true;b.guardTime=.4;strike(a,b,'kick',1);assert.equal(a.bowls,3);
+ b.guard=false;strike(a,b,'hook',1);strike(a,b,'kick',1);assert.equal(a.hp,150);
+ for(const move of ['kick','air']){
+  for(let i=0;i<120;i++)duoStep();
+  strike(a,b,move,1);
+ }
+ assert.equal(a.hp,190);assert.equal(a.feast,0);assert.equal(a.bowls,0);
+ [a,b]=match(FISH,0);a.hp=183;startSpecial(a);assert.equal(a.hp,200);
+ strike(b,a,'punch',-1);assert.ok(a.hp<200&&!a.stun);
+ for(let i=0;i<960;i++)duoStep();
+ assert.equal(a.bowls,0);
+
+ [a,b]=match(CLAUDE,0);run(120);assert.equal(a.power,0);
+ strike(a,b,'punch',1);assert.equal(a.power,0);
+ strike(a,b,'kick',1);assert.equal(a.power,40);
+ strike(a,b,'punch',1);assert.equal(a.power,50);
+ a.guard=true;a.guardTime=.02;strike(b,a,'kick',-1);assert.equal(a.power,80);
+ b.guard=true;b.guardTime=.4;b.guardHP=10;strike(a,b,'kick',1);assert.equal(a.power,100);
+ [a,b]=match(CLAUDE,0);a.power=100;startSpecial(a);run(30);
+ assert.ok(!b.ban&&!a.cast&&!a.power);
+ [a,b]=match(CLAUDE,CLAUDE);b.x=a.x+300;
+ for(const p of players){p.power=100;startSpecial(p)}
+ run(30);assert.ok(players.every(p=>p.cast&&p.ban===240));
+ run(REVIEW.cut);assert.ok(players.every(p=>!p.cast&&p.ban===240));
+ run(240);assert.ok(players.every(p=>!p.ban&&p.reviewLock===240));
+ run(240);assert.ok(players.every(p=>!p.reviewLock&&!p.specialSpent));
+
  [a,b]=match(0,2,true);run(240);
  assert.equal(clock,60);assert.equal(a.power,100);assert.equal(b.x,1040);
  b.hp=2;strike(a,b,'kick',1);assert.equal(b.hp,1);assert.equal(stats.last,13);
@@ -89,9 +119,9 @@ function checks(){
   [a,b]=match(0,role,true);
   let casts=0;
   for(let i=0;i<3000&&casts<2;i++){
-   const casting=b.cast>0||b.action==='wave';
+   const casting=b.cast>0||b.action==='wave'||b.feast>0;
    update(step);
-   if(!casting&&(b.cast>0||b.action==='wave'))casts++;
+   if(!casting&&(b.cast>0||b.action==='wave'||b.feast>0))casts++;
   }
   assert.ok(casts>=2,roster[role].name);
  }

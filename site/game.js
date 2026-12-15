@@ -1,6 +1,6 @@
 
 'use strict';
-const files=Array.from({length:45},(_,i)=>'assets/'+String(i).padStart(2,'0')+'.webp');
+const files=Array.from({length:51},(_,i)=>'assets/'+String(i).padStart(2,'0')+(i<45?'.webp':'.png'));
 const voiceFiles={"zhu3":"audio/zhu3.mp3","zhu1":"audio/zhu1.mp3","zhu2":"audio/zhu2.mp3","zhu":"audio/zhu.mp3","rider":"audio/rider.mp3","riderUlt":"audio/rider-ult.m4a","harry":"audio/harry.mp3","fan":"audio/fan.mp3","yaru":"audio/yaru.mp3","wang":"audio/wang.mp3","join":"audio/join.mp3","special":"audio/special.mp3","win":"audio/win.mp3"};
 const W=1440,H=810,ground=663,step=1/120,shoutCue=1.325,shoutLength=3.12;
 // 两套图集共用动作时序及判定。裁框最后一列是相对左边缘的支撑点。
@@ -159,7 +159,9 @@ const roster=[
  {name:'小勤',skill:'火箭推进器',desc:'沙坑微型火箭：7 发火箭弹 + 巨型追踪导弹，10 秒后警察到场逮捕'},
  {name:'小4k',skill:'冠能冲撞',desc:'召唤雅迪冠能电动车冲撞，78 伤害，冲刺免控但不免伤'},
  {name:'猪肠姜',skill:'缝纫机乐队',desc:'金条击退 7 点；吸血每 10 秒 -20 并回 20%；缝纫机充能 67 束缚 5 秒、每秒 -10'},
- {name:'豆包',skill:'星链脉冲',desc:'三发共 52 伤害，末发获 5 秒护盾和 1.2 秒霸体'}
+ {name:'豆包',skill:'星链脉冲',desc:'三发共 52 伤害，末发获 5 秒护盾和 1.2 秒霸体'},
+ {name:'大肥鱼',skill:'干饭时间',desc:'立即回血 40，8 秒内勾拳或踢击命中再回 20，最多 3 口，间隔 1 秒'},
+ {name:'Claude',skill:'永久封禁',desc:'二连 +10、拳腿变招 +30、变招三连再 +10、完美格挡 +30、破防 +20。满 100 封禁 2 秒'}
 ];
 let picks=[0,2],names=[];
 const colors=['#4ee9ff','#ff8545'],dark=['#105bd5','#da341f'];
@@ -182,7 +184,7 @@ const moves={
  wave:{wind:.29,end:.44,total:.71,damage:24,push:1030,stun:.51,level:173}
 };
 const reachFor=(p,m)=>moves[m].reach*(p.rage>0?RAGE.reach:1)*(p.dome>0?DOME.reach:1);
-const buffed=p=>(p.bao&&(p.action==='wave'||p.shield>0))||!!p.dash||p.rage>0||p.bear>0||p.ride>0||p.dome>0;
+const buffed=p=>(p.bao&&(p.action==='wave'||p.shield>0))||!!p.dash||p.rage>0||p.bear>0||p.ride>0||p.dome>0||p.feast>0||p.stamp>0||p.reviewLock>0;
 const GUARD={max:100,breakSeconds:.65,recoveryDelay:1.5,regen:22,
  cost:{punch:12,hook:18,kick:25,air:22,wave:30,bolt:12,sweep:25,ram:60,
        pulse:12,pulseEnd:24,rocket:10,missile:30,bar:12}};
@@ -209,7 +211,7 @@ function fighter(i){
  const role=picks[i];
  return {i,role,bao:role===BAO,skin:baoSkin[i],pulses:0,shield:0,shieldTicks:0,wang:role===0,lu:role===1,dragon:role===2,fan:role===3,yaru:role===4,harry:role===5,qin:role===6,cuffed:false,rocket:null,dash:null,rider:role===7,arr:null,pig:role===8,sew:null,pin:0,dot:0,barCd:0,drainT:Math.round(10/step),gid:role===8?6:(role===7?5:(role===6?4:(role===5?3:(role===4?2:(role===2?1:0))))),freeze:0,slow:0,yaruGlow:0,dome:0,
   cry:-1,bear:0,cast:0,ride:0,rage:0,armor:0,pending:false,specialSpent:false,
-  x:i?1040:400,y:0,face:i?-1:1,dx:0,vy:0,walk:0,speed:0,hp:MAX_HP,trail:MAX_HP,power:35,
+  x:i?1040:400,y:0,face:i?-1:1,dx:0,vy:0,walk:0,speed:0,hp:MAX_HP,trail:MAX_HP,...duoState(role),
   stun:0,block:0,guard:false,guardTime:0,flash:0,action:null,age:0,buffer:'',life:0,land:0,
   guardHP:GUARD.max,guardDelay:0,broken:0,domeTouch:false,
   chain:0,combo:0,link:0,note:'',noteT:0};
@@ -233,7 +235,8 @@ function clearKeys(){
 
 // 必杀独立于拳脚输入。命中停顿、特写和被挑空时都保留一次有效输入。
 function requestSpecial(p){
- if(p.broken>0)return;
+ if(p.broken>0||p.ban||p.stamp||p.reviewLock)return;
+ if(p.fish&&p.hp>=MAX_HP&&!training){note(p,'已经吃撑了');return}
  if(training&&practice.repeatSpecial&&(p.rocket||p.arr))return;
  if(p.cuffed){note(p,'已被逮捕');sound('low');return}
  if(p.pending||p.cast||p.action==='wave')return;
@@ -248,7 +251,7 @@ function startSpecial(p){
  if(phase==='play'){
   // 实际发动才扣次数。预览和浮空预输入都不消耗本回合的必杀。
   if(p.specialSpent){p.pending=false;return}
-  p.specialSpent=!p.dragon&&!(training&&practice.repeatSpecial);
+  p.specialSpent=!p.dragon&&!p.claude&&!(training&&practice.repeatSpecial);
   p.power=training&&practice.energy?100:0;p.armor=ARMOR_TICKS;
   o.combo=o.link=0;
  }
@@ -257,7 +260,9 @@ function startSpecial(p){
  p.face=sign(o.x-p.x)||p.face;
  p.buffer='';p.action=null;
  sound('charge');
- if(p.dragon){p.action='wave';dust(p)}
+ if(p.fish)startFeast(p);
+ else if(p.claude)startReview(p);
+ else if(p.dragon){p.action='wave';dust(p)}
  else if(p.bao){p.cast=BAO_CUT;p.pulses=0;sound('pulse1')}
  else if(p.wang){p.cast=RAGE.cut;p.cry=0;say('wang')}
  else if(p.lu){p.cast=LU.cut;say('special');tone(68,150,.65,.18,'sawtooth')}
@@ -472,6 +477,7 @@ function rocketStatus(p){
 }
 function castStep(p){
  if(--p.cast)return;
+ if(p.claude)return;
  if(p.wang){
   p.cry=shoutCue;p.rage=RAGE.duration;
   shake=10;dust(p);sparks(p.x,ground-160,'#ff7315',32,'ring',p.face);
@@ -523,6 +529,7 @@ function netSnap(){
   p:players.map(q=>({hp:q.hp,pw:q.power,x:Math.round(q.x*10),y:Math.round(q.y*10),f:q.face,
    cast:q.cast,cry:Math.round(q.cry*1000),armor:q.armor,spent:q.specialSpent,combo:q.combo,link:q.link,
    glow:q.yaruGlow,base:q.rocket,arr:q.arr,sh:q.shield,stt:q.shieldTicks,
+   ban:q.ban,stamp:q.stamp,lock:q.reviewLock,meal:q.feast,bowls:q.bowls,pop:q.healPop,hv:q.healValue,
    a:q.action,ag:Math.round(q.age*1000),st:Math.round(q.stun*100),fz:Math.round(q.freeze*100),
    sl:Math.round(q.slow*100),be:Math.round(q.bear),ra:Math.round(q.rage),ri:Math.round(q.ride),
    do:Math.round(q.dome),pi:Math.round(q.pin*100),cu:q.cuffed?1:0,tr:Math.round(q.trail),
@@ -562,6 +569,8 @@ function netApply(o,dt){
   if(d.hp<p.hp&&d.fl>0)sparks(p.x,ground-p.y-155,colors[1-i],12,'hit',-p.face);
   p.cast=d.cast||0;p.cry=(d.cry??-1000)/1000;p.armor=d.armor||0;p.specialSpent=!!d.spent;
   p.combo=d.combo||0;p.link=d.link||0;p.yaruGlow=d.glow||0;
+  p.ban=d.ban||0;p.stamp=d.stamp||0;p.reviewLock=d.lock||0;p.feast=d.meal||0;
+  p.bowls=d.bowls||0;p.healPop=d.pop||0;p.healValue=d.hv||0;
   p.rocket=d.base||null;p.arr=d.arr||null;p.shield=d.sh||0;p.shieldTicks=d.stt||0;
   p.hp=d.hp;p.power=d.pw;p.guardHP=d.gh??GUARD.max;p.broken=d.gb||0;
   if(k>=1){p.x=d.x/10;p.y=d.y/10}
@@ -582,7 +591,7 @@ function netApply(o,dt){
 }
 function note(p,s,t=.5){p.note=s;p.noteT=t}
 function changePower(p,by){
- if(p.specialSpent)return;
+ if(p.specialSpent||p.claude)return;
  if(p.power<100&&p.power+by>=100){sound('full');note(p,'能量已满',.7)}
  p.power=clamp(p.power+by,0,100);
 }
@@ -598,7 +607,9 @@ function botPlan(dt){
  aiTap=[];aiTime-=dt;if(aiTime>0)return;
  aiTime=.105+Math.random()*.135;aiKeys=[];
  const [o,p]=players,dist=Math.abs(o.x-p.x),forward=p.face===1?1:0,r=Math.random();
- if(!p.specialSpent&&p.power>=100&&!buffed(p)&&(p.stun||p.block||(p.dragon?dist>265:dist<500))&&r<.68){requestSpecial(p);return}
+ const use=p.fish?p.hp<=120||clock<6&&p.hp<MAX_HP:p.claude?dist<350&&!o.dash:
+  p.stun||p.block||(p.dragon?dist>265:dist<500);
+ if(!p.specialSpent&&p.power>=100&&!buffed(p)&&use&&r<.68){requestSpecial(p);return}
  if(shots.some(s=>s.i===0&&Math.abs(s.x-p.x)<430)){if(r<.6)aiTap=[2];else aiKeys=[3];return}
  if(o.action&&dist<285&&r<.38){aiKeys=[3];return}
  if(p.ride&&dist>260&&r<.52){aiTap=[4];return}
@@ -624,10 +635,11 @@ function advance(p,o,dt){
   p.age+=dt*(p.bear>0?LU.speed:1)*(p.slow>0?.7:1)*(p.dome>0?DOME.speed:1);
   if(p.age>=moves[p.action].total){p.action=null;p.age=0}
  }
- if((tap(4)||tap(5))&&!p.cuffed&&!p.broken){
+ const locked=p.ban||p.stamp;
+ if((tap(4)||tap(5))&&!p.cuffed&&!p.broken&&!locked){
   p.buffer=tap(5)?'kick':'punch';p.life=.155;
  }
- const free=!p.action&&!p.stun&&!p.block&&!p.freeze&&!p.broken;
+ const free=!p.action&&!p.stun&&!p.block&&!p.freeze&&!p.broken&&!locked;
  p.guard=(free&&down(3)&&p.y===0)||p.block>0;
  p.guardTime=p.guard?p.guardTime+dt:0;
  if(free&&!p.guard&&tap(2)&&p.y===0){
@@ -637,7 +649,7 @@ function advance(p,o,dt){
  if((free||cancel)&&p.buffer&&!p.guard){
   let m=p.buffer;p.buffer='';p.life=0;
   if(p.ride)m=m==='punch'?'bolt':'sweep';
-  else if(p.y>0||p.vy>0)m='air';
+ else if(p.y>0||p.vy>0){p.airInput=m;m='air'}
   if(m==='punch'&&p.chain>0)m='hook';
   p.chain=m==='punch'?.5:0;p.action=m;p.hit=false;p.age=0;
   if(p.sew&&(m==='punch'||m==='kick'||m==='hook'))sewCharge(p);
@@ -656,7 +668,7 @@ function advance(p,o,dt){
   sound('wave')
  }
  let target=direction*(p.y>0?445:410);
- if(p.guard||p.stun||p.broken||p.freeze>0||(p.action&&p.y===0))target=0;
+ if(locked||p.guard||p.stun||p.broken||p.freeze>0||(p.action&&p.y===0))target=0;
  p.speed+=(target-p.speed)*Math.min(1,dt*(p.y?7:24));
  if(Math.abs(p.speed)<1)p.speed=0;
  p.walk+=Math.abs(p.speed)*dt/220;
@@ -706,6 +718,7 @@ function strike(p,o,m,d,shotY){
   changePower(o,damage*.97);sound(heavy?'boom':'hit')
  }
  if(!heavy&&!pulse)changePower(p,guard?6:14);
+ duoHit(p,o,m,guard,perfect,damage);
  shake=Math.max(shake,guard?3:heavy?16:8);freeze=Math.max(freeze,guard?.033:heavy?.125:.063);
  if(!p.dash&&!bolt&&!pulse&&(o.x<134||o.x>W-134))p.dx=-d*(heavy?610:345);
  const height=fire?flameContact(p,m,Math.abs(o.x-p.x)-73):a.level;
@@ -821,7 +834,7 @@ function update(dt){
  if(bot)planOpponent(dt);
  // 两人同帧按键时同种特写一起演出，不同特写排队，技能都能生效。
  const waiting=players.filter(p=>p.pending&&!p.y&&p.vy<=0);
- const banner=waiting.find(p=>!p.dragon);
+ const banner=waiting.find(p=>!p.dragon&&!p.fish&&!p.claude);
  for(const p of waiting){
   if(banner&&p.role!==banner.role&&!p.dragon)continue;
   startSpecial(p);
@@ -834,6 +847,7 @@ function update(dt){
  rocketTick(dt);
  collision();
  for(const p of players)statusStep(p);
+ duoStep();
  if(training)practiceStep(dt);
  if(!training||!practice.time)clock=Math.max(0,clock-dt);
  const [a,b]=players;
@@ -895,6 +909,7 @@ function pose(p){
  return 0
 }
 function person(p){
+ if(p.fish||p.claude)return drawDuo(p);
  if(p.dash)return drawMotor(p);
  if(p.lu)return drawLu(p);
  if(p.fan)return drawFan(p);
@@ -1045,7 +1060,7 @@ function hud(p){
  for(let j=0;j<10;j++){
   let n=clamp(p.power/10-j,0,1);
   rect(166+j*28,123,25,10,'#493451');
-  if(n>0){rect(166+j*28,123,25*n,10,p.power>=100&&tick%1<.4?'#fffde1':gold);rect(166+j*28,123,25*n,3,'#fff2b4')}
+  if(n>0){rect(166+j*28,123,25*n,10,p.power>=100&&tick%1<.4?'#fffde1':p.claude?'#ff6947':gold);rect(166+j*28,123,25*n,3,'#fff2b4')}
  }
  for(let j=0;j<2;j++){
   let x=577+j*33,y=51;
@@ -1068,13 +1083,14 @@ function hud(p){
  else if(p.bear>0&&(phase==='play'||phase==='home'))luStatus(p);
  else if(p.rage)rageStatus(p);
  else if(p.ride)drawSpellTimer(p);
- if(p.shield>0)shieldMeter(p,pos(310));
+ if(p.claude||p.feast)duoMeter(p,pos,sideAlign);
+ else if(p.shield>0)shieldMeter(p,pos(310));
  else if(p.specialSpent){
   cut(pos(310)-77,114,154,28,4,ink);
   text('本回合必杀已用',pos(310),127,19,'#e3d9ef',0,'center',1);
  }else if(p.power>=100)text('MAX',pos(465),128,23,gold,5,sideAlign,1);
  if(p.dash)text('冲刺免控',pos(466),127,23,'#6fffff',6,sideAlign,1);
- else if(p.armor>0&&!p.cast&&(phase==='play'||p.shield>0)){
+ else if(p.armor>0&&!p.cast&&!p.claude&&(phase==='play'||p.shield>0)){
   const label=p.shield>0?'霸体 '+(Math.ceil(p.armor*step*10)/10).toFixed(1)+'s':'霸体';
   text(label,pos(478),127,24,gold,6,sideAlign,1)
  }
@@ -1310,7 +1326,13 @@ function draw(){
  }
  players.forEach(shadow);
  let order=players[0].dash||(!players[1].dash&&(players[0].action||players[1].stun))?[1,0]:[0,1];
- order.forEach(i=>person(players[i]));
+ for(const i of order){
+  const p=players[i];
+  ctx.save();
+  if(p.ban&&phase==='play')ctx.filter='grayscale(1)';
+  person(p);ctx.restore();
+ }
+ if(phase==='play'||demo)for(const p of players)drawDuoEffects(p);
  for(const p of players)if(p.shield>0)drawStarShield(p);
  for(const p of players)if(p.cuffed){
   const cx=p.x,cy=ground-p.y-150;
@@ -1345,6 +1367,7 @@ function draw(){
  }
  if(training&&phase==='play')drawPractice();else controls();
  const caster=players.find(p=>p.cast>0);
+ if(caster?.claude)stampBanner(caster);
  if(caster?.bao)baoBanner(caster);
  if(caster?.lu)drawLuBanner(caster);
  if(caster?.fan)drawSpellBanner(caster);
@@ -2099,8 +2122,8 @@ let draft=picks.slice(),ready=[false,false],lastPick=[0,0],beforeSelect,yaruUsed
 // 只有在线房间限制选角归属。同机时仍可分别控制两栏。
 const localSide=()=>window.NETROLE==='guest'?1:window.NETROLE==='host'&&window.NETPEER?0:-1;
 const ownsSide=i=>localSide()<0||localSide()===i;
-const slotX=(side,index)=>27+side*888+(index%5)*102+(index>=5?(side?-24:24):0);
-const slotY=index=>index<5?539:631;
+const slotX=(side,index)=>8+side*874+(index%6)*92;
+const slotY=index=>index<6?539:631;
 const tips=[
  ['狂暴 8 秒，伤害提高 25%','攻击距离增加 50%'],
  ['变身黑熊 6 秒，攻速提高 30%','变身期间至少保留 1 点体力'],
@@ -2111,9 +2134,12 @@ const tips=[
  ['召唤推进器，持续 10 秒','时间结束后将被逮捕'],
  ['骑上雅迪冠能，冲撞造成 78 点伤害','冲刺免疫控制，仍会受到伤害'],
  ['出拳或踢腿为缝纫机充能','蓄满 67 点束缚对手 5 秒，每秒扣 10 点'],
- ['三发星弹共 52 伤害，末发击飞','末发给 5 秒星盾和 1.2 秒霸体']
+ ['三发星弹共 52 伤害，末发击飞','末发给 5 秒星盾和 1.2 秒霸体'],
+ ['立即回 40 血，8 秒内再吃 3 口','勾拳或踢击命中回 20，间隔 1 秒'],
+ ['连击、变招、完美格挡和破防积累违规值','满 100 可封禁附近对手 2 秒']
 ];
 function portrait(role,side,x,y,size,bear=false,owner=side){
+ if(role===FISH||role===CLAUDE)return duoPortrait(role,side,x,y,size);
  if(role===BAO)return baoPortrait((phase==='select'?draftSkin:baoSkin)[owner],side,x,y,size);
  const image=sprites[role===8?40:role===7?37:role===6?32:role===5?28:role===4?(yaruUsed?22:24):([3,13,6,19][role]??22)];
  const length=role===1?875:role===3?(bear?547:805):Math.min(image.width,image.height);
@@ -2156,6 +2182,7 @@ function audition(side){
  if(mute)return;
  const role=draft[side];
  stopVoice();
+ if(role===FISH||role===CLAUDE)return duoSound(role===FISH);
  if(role===BAO)sound('pulse3');
  else if(role===2)sound('wave');
  else if(role===6)tone(262,523,.7,.18,'square');
@@ -2228,10 +2255,11 @@ function syncSelect(){
 function drawStandee(side,role){
  const ease=Math.max(0,1-(tick-lastPick[side])/.18);
  const x=428-22*ease*ease,base=438;
- const [sx,sy,sw,sh]=role===BAO?baoFrames[draftSkin[side]][0]:role===1?[117,90,627,786]:role===3?[48,4,617,874]:(frames[role===8?6:role===7?5:role===6?4:role===5?3:role===2?1:(role===4?2:0)]||frames[0])[0];
- const height=306+Math.round(Math.sin(tick*4+side)*3);
+ const duo=role===FISH||role===CLAUDE;
+ const [sx,sy,sw,sh]=duo?[0,0,1254,1254]:role===BAO?baoFrames[draftSkin[side]][0]:role===1?[117,90,627,786]:role===3?[48,4,617,874]:(frames[role===8?6:role===7?5:role===6?4:role===5?3:role===2?1:(role===4?2:0)]||frames[0])[0];
+ const height=(duo?320:306)+Math.round(Math.sin(tick*4+side)*3);
  const width=Math.round(sw*height/sh);
- const img=role===BAO?sprites[43+draftSkin[side]]:sprites[[0,8,1,14,20,26,30,34,38][role]??20];
+ const img=duo?duoPortraitSheet(role):role===BAO?sprites[43+draftSkin[side]]:sprites[[0,8,1,14,20,26,30,34,38][role]??20];
  ctx.save();
  ctx.beginPath();ctx.ellipse(x,base-3,155,18,0,0,Math.PI*2);
  ctx.fillStyle='#090621ad';ctx.fill();
@@ -2330,7 +2358,7 @@ function drawSelect(){
   cut(x-63,534,126,36,5,on?colors[i]:'#302543');
   text(playerTag(i)+(on?' 就绪':bot&&i?' 陪练':' 选角'),x,552,20,on?ink:colors[i],0,'center',.7);
  }
- text(training?'训练中按 T 设置陪练':bot&&me<0?'N 切换难度':'每回合一次必杀，奶龙除外',720,689,20,'#c5bce0',3);
+ text(training?'训练中按 T 设置陪练':bot&&me<0?'N 切换难度':'奶龙、Claude 可多次必杀',720,689,20,'#c5bce0',3);
  rect(0,728,W,82,'#0c081e');rect(0,728,W,3,'#453759');
  ctx.restore();
 }
@@ -2343,7 +2371,8 @@ function previewSpecial(i){
  if(!cancel){
   const p=players[i],o=players[1-i];
   demo={side:i,time:0};
-  if(p.yaru)o.x=p.x+410*p.face;
+  if(p.yaru||p.claude)o.x=p.x+410*p.face;
+  if(p.fish)p.hp=p.trail=88;
   startSpecial(p);
  }
  sync();
@@ -2352,6 +2381,7 @@ function previewStep(){
  if(!demo)return;
  const p=players[demo.side],o=players[1-demo.side];
  const t=demo.time+=step;
+ if(p.fish||p.claude)return duoPreview(p,o,t);
  if(p.bao){
   if(p.action==='wave'){
    p.age+=step;emitPulse(p);

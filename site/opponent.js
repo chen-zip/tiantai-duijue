@@ -13,6 +13,7 @@ function resetCpu(){
   challenge:0,wasStunned:false,wasAttacking:false};
 }
 function planOpponent(dt){
+ if(players[1].ban||players[1].stamp){aiTap=[];aiKeys=[];return}
  if(training&&practice.mode!=='cpu'){planDrill(dt);return}
  const level=training?practice.level:difficulty;
  if(!level){botPlan(dt);return}
@@ -39,7 +40,7 @@ function planDrill(dt){
   if(attack&&p.action==='punch'&&p.hit&&p.age>.17)aiTap=[5];
   return;
  }
- if(m==='special'?p.yaru&&dist>YARU.radius-30:dist>reachFor(p,m)-32){aiKeys=[forward];return}
+ if(m==='special'?(p.yaru&&dist>YARU.radius-30||p.claude&&dist>REVIEW.radius-60):dist>reachFor(p,m)-32){aiKeys=[forward];return}
  if(stats.drill>0)return;
  if(m==='special'){
   if(p.power>=100&&!buffed(p)&&!p.specialSpent&&!p.cuffed)requestSpecial(p);
@@ -58,7 +59,7 @@ function observe(o,p){
   impact=Math.min(impact,(Math.abs(p.x-r.x)-(r.big?88:56))/Math.max(250,Math.abs(r.vx)));
  return {x:o.x,y:o.y,vy:o.vy,speed:o.speed,action:o.action,age:o.age,hit:o.hit,
   reach:o.action?reachFor(o,o.action):0,guard:o.guard,guardTime:o.guardTime,guardHP:o.guardHP,
-  stun:Math.max(o.stun,o.freeze,o.broken,o.pin),armor:o.armor>0,dash:!!o.dash,
+  stun:Math.max(o.stun,o.freeze,o.broken,o.pin,o.ban*step),armor:o.armor>0,dash:!!o.dash,
   rage:o.rage,dome:o.dome,bear:o.bear,slow:o.slow,impact};
 }
 function planDuel(dt,level){
@@ -100,14 +101,16 @@ function planDuel(dt,level){
  const punish=Math.max(o.stun-ageDelay,exposure);
  // Wait for vulnerable targets for the charge and for close range for control.
  if(canUlt&&(!p.action||p.stun||p.block)&&!o.bear){
-  const aim=p.rider?(o.y<95&&!o.guard&&(punish>.11||dist<305)):
+  const aim=p.fish?p.hp<=120||clock<6&&p.hp<MAX_HP:
+    p.claude?dist<(punish>.18?420:335)&&!o.dash:
+    p.rider?(o.y<95&&!o.guard&&(punish>.11||dist<305)):
     p.yaru?dist<YARU.radius-30&&!o.dash:
     p.dragon||p.bao?(!o.dome&&(dist>310||punish>.22||p.stun)):
     p.lu?(p.hp<=100||clock<10||p.stun):
     p.qin?(clock<16||p.hp<82):
     p.harry?(danger||dist<420):
     p.pig||p.fan||dist<480;
-  if(aim||p.hp<=25||clock<4){requestSpecial(p);return}
+  if(aim||!p.fish&&!p.claude&&(p.hp<=25||clock<4)){requestSpecial(p);return}
  }
  if(p.stun||p.block){if(danger||top&&p.stun>0&&p.stun<.045)aiKeys=[3];return}
  if(p.y>0||p.vy>0){
@@ -118,7 +121,7 @@ function planDuel(dt,level){
  if(p.action){
   if(p.action==='punch'&&p.hit&&!brain.followed&&p.age>.16){
    brain.followed=true;
-   if(Math.random()<cfg.combo)aiTap=[dist<202&&!o.guard?4:5];
+   if(Math.random()<cfg.combo)aiTap=[dist<202&&!o.guard&&!p.claude?4:5];
   }
   return
  }
