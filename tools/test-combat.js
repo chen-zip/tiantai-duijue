@@ -130,6 +130,61 @@ function checks(){
  setup(true);assert.ok(!training);
  [a,b]=match();run(60);assert.ok(a.power<100&&clock<60);
  a.power=100;startSpecial(a);assert.ok(a.specialSpent&&a.power===0);
- console.log('Combat, guard, training, special moves and normal match checks passed.');
+ // 成绩只记录实际对战。打一拳命中，再踢空，最后一次踢腿被格挡。
+ [a,b]=match();b.x=a.x+160;
+ pressed.add('KeyJ');run(75);
+ assert.equal(report[0].damage,7);assert.equal(report[0].hits,1);
+ b.x=1160;pressed.add('KeyK');run(80);
+ assert.equal(accuracy(report[0]),'50%');
+ b.x=a.x+180;held.add('ArrowDown');run(15);pressed.add('KeyK');run(40);
+ assert.equal(report[1].blocks,1);assert.equal(report[0].damage,9);
+ assert.equal(accuracy(report[0]),'33%');assert.equal(accuracy(report[1]),'—');
+ assert.equal(netSnap().report,undefined);
+ [a,b]=match();b.guard=true;b.guardTime=.02;strike(a,b,'kick',1);
+ b.guardTime=.2;
+ for(let i=0;i<4;i++)strike(a,b,'kick',1);
+ assert.equal(report[1].perfect,1);assert.equal(report[1].blocks,5);
+ assert.equal(report[0].breaks,1);assert.ok(earnedTitles(1).includes('龟壳战神'));
+ report[0].blocks=5;assert.ok(!earnedTitles(1).includes('龟壳战神'));
+ for(let i=0;i<4;i++)strike(a,b,'kick',1);
+ assert.equal(report[0].maxCombo,4);assert.equal(report[0].maxChain,52);
+ assert.ok(earnedTitles(0).includes('连招大师'));
+ [a,b]=match(FISH,CLAUDE);a.hp=100;startSpecial(a);
+ for(let i=0;i<3;i++){eatRice(a);for(let j=0;j<120;j++)duoStep()}
+ assert.equal(report[0].healed,100);assert.equal(report[0].specials,1);
+ assert.ok(earnedTitles(0).includes('干饭之王'));
+ issueBan(b,a);assert.ok(!earnedTitles(1).includes('封号管理员'));
+ issueBan(b,a);assert.ok(earnedTitles(1).includes('封号管理员'));
+ [a,b]=match();a.hp=20;b.hp=60;run(1);b.hp=0;run(1);
+ assert.ok(earnedTitles(0).includes('极限反杀'));
+ run(300);assert.equal(round,2);assert.ok(report[0].comeback);
+ phase='play';players[1].hp=0;run(305);
+ assert.equal(phase,'result');assert.ok(earnedTitles(0).includes('天中拳王'));
+ const finalPacket=JSON.parse(JSON.stringify(netSnap()));
+ setup();assert.equal(report[0].comeback,false);
+ netApply(finalPacket,step);assert.ok(report[0].comeback);
+ setup(true);assert.equal(report,null);
+ [a,b]=match(0,2,true);assert.equal(report,null);setup(true);
+
+ // 车轮战：继承血量和必杀次数，清除增益，超时和双倒推进队列。
+ relay={teams:[[FISH,2,3],[CLAUDE,4,5]]};bot=false;setup();
+ function endDuel(hp0,hp1){
+  phase='play';players[0].hp=hp0;players[1].hp=hp1;clock=step;
+  run(1);assert.equal(phase,'ko');run(300);
+ }
+ players[0].hp=60;phase='play';startSpecial(players[0]);
+ endDuel(100,0);
+ assert.deepEqual(picks,[FISH,4]);assert.equal(players[0].hp,100);
+ assert.ok(players[0].specialSpent&&!players[0].feast);
+ assert.equal(report[0].healed,40);assert.equal(players[1].hp,200);
+ endDuel(45,55);assert.deepEqual(picks,[2,4]);assert.equal(players[1].hp,55);
+ endDuel(0,0);assert.deepEqual(picks,[3,5]);assert.deepEqual(score,[2,2]);
+ endDuel(32,32);assert.equal(phase,'result');assert.equal(win,-1);
+ assert.ok(!earnedTitles(0).includes('天中拳王'));
+ launchMatch();assert.deepEqual(picks,[FISH,CLAUDE]);assert.equal(report[0].healed,0);
+ endDuel(100,0);endDuel(80,0);endDuel(70,0);
+ assert.equal(phase,'result');assert.equal(win,0);assert.deepEqual(score,[3,0]);
+ setup(true);assert.equal(relay,null);
+ console.log('Combat, training, match reports, titles and 3v3 relay checks passed.');
 }
 vm.runInContext('('+checks.toString()+')()',context);

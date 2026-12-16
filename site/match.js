@@ -1,10 +1,14 @@
 'use strict';
-let demo=null;
+let demo=null,matchOver=false;
 function setup(home=false,next=false){
  if(home||window.NETROLE)training=false;
+ matchOver=false;
+ prepareRelay(home,next);
+ resetReport(home,next);
  demo=null;remotePause=false;remoteVoice=null;
  stopVoice();stopBgm();stopUlt();zhuSeq=null;names=picks.map(n=>roster[n].name);if(!next){round=1;score=[0,0]}
  players=[fighter(0),fighter(1)];clock=60;phase=home?'home':'intro';counter=1.65;paused=false;win=-1;
+ if(next)restoreSurvivor();
  if(home)for(const p of players)if(p.lu)p.x=p.i?1066:374;
  freeze=shake=0;shots=[];rockets=[];fx=[];clearKeys();
  resetCpu();
@@ -90,7 +94,7 @@ function update(dt){
    }
   }
   if(counter<=0){
-   if(score.includes(2)){phase='result';sound('win');if(players[win]?.lu)say('win')}
+   if(matchOver){phase='result';sound('win');if(players[win]?.lu)say('win')}
    else{round++;setup(false,true)}
   }return
  }
@@ -114,9 +118,11 @@ function update(dt){
  if(training)practiceStep(dt);
  if(!training||!practice.time)clock=Math.max(0,clock-dt);
  const [a,b]=players;
+ trackComeback();
  if(!a.hp||!b.hp||!clock){
   win=a.hp===b.hp?-1:a.hp>b.hp?0:1;
-  if(win!==-1)score[win]++;
+  finishRecord();
+  matchOver=closeDuel();
   for(const p of players){p.shield=p.shieldTicks=0;p.dash=null;p.armor=p.rage=p.ride=0;p.pending=false;p.cry=-1}
   if(line?.id!=='rider')stopVoice();stopBgm();stopUlt();phase='ko';counter=2.4;shots=[];clearKeys();sound('ko')
  }

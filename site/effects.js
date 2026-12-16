@@ -132,6 +132,7 @@ function rageStatus(p){
 }
 
 // 战斗按 120 Hz 固定步长推进。演出、暂停和双方共用的命中停顿不消耗变身时间。
+// 动作裁框按战斗图、移动图的顺序排列。第五项是水平重心，第六项为场上显示高度。
 const luFrames=[
  [
   [30,62,365,332,.406,324],[477,9,283,386,.475,381],[858,31,358,365,.26,360],
@@ -273,6 +274,8 @@ function drawLuBanner(p){
 
 
 // 演出与骑乘计时沿用原作的 120 Hz 战斗时钟。暂停、演出、命中停顿不耗时。
+// 每组为裁框 x、y、宽、高、水平支点占比、游戏中显示高度。
+// 图集先战斗后移动。支点随攻击重心变化，保证扎地的脚和骑乘时的臀部稳定。
 const fanFrames=[
  [
   [37,31,354,384,.414,354],[464,5,309,409,.48,386],[873,30,368,386,.25,363],
@@ -433,3 +436,81 @@ function drawSpellBanner(p){
  text('魔法扫帚   10 秒',0,111,32,'#ffe775',2,'center',1);
  ctx.restore();
 }
+
+function drawMotor(p){
+ const m=p.dash,d=m.d,t=m.t;
+ ctx.save();ctx.translate(p.x,ground);ctx.scale(d,1);
+ // 灯光、轮圈、电弧和逐帧排出的尾迹
+ const glow=ctx.createLinearGradient(126,0,367,0);
+ glow.addColorStop(0,'#95ffffef');glow.addColorStop(1,'#35ebff00');
+ poly([126,-144,366,-167,366,-91,126,-121],glow);
+ for(let j=0;j<21;j++){
+  let x=-35-(j*89+t*1200)%310,y=-20-j*11,w=55+(j*71)%155;
+  poly([x,y,x-w,y+3,x-7,y+4+j%4],j%4===0?'#ffffee':j%2?'#ffcb31aa':'#44ffffb9')
+ }
+ ctx.lineWidth=3;
+ for(let j=0;j<4;j++){
+  let y=-25-j*51;
+  ctx.beginPath();ctx.moveTo(-86,y);
+  for(let i=1;i<13;i++)ctx.lineTo(-86-i*21,y+Math.sin(i*7.9+j+Math.floor(t*45))*12);
+  ctx.strokeStyle=j%2?'#fff682':'#71faff';ctx.stroke()
+ }
+ ctx.save();
+ if(p.flash>.04)ctx.filter='brightness(1.65)';
+ ctx.drawImage(sprites[36],-206,-287+Math.sin(t*64)*1.35,432,288);
+ ctx.restore();
+ for(const cx of [-113,131]){
+  for(let n=0;n<5;n++){
+   ctx.beginPath();let a=t*34+n*1.257;
+   ctx.arc(cx,-44,33,a,a+.78);ctx.strokeStyle=n%2?'#3fffff':'#fff5ab';ctx.lineWidth=3;ctx.stroke()
+  }
+ }
+ ctx.restore();
+ if(p.noteT>0)text(p.note,clamp(p.x,165,W-165),ground-327,29,'#81ffff',6);
+}
+function motorCut(p){
+ const t=1-p.cast/MOTOR.cut;
+ const a=clamp(Math.min(t*10,(1-t)*12),0,1);
+ ctx.save();rect(0,0,W,H,'rgba(10,5,25,'+a*.45+')');
+ ctx.translate(720+(1-a)*-850*p.face,406);ctx.rotate(-.042);
+ ctx.globalAlpha=a;
+ rect(-763,-196,1526,392,ink);rect(-763,-189,1526,378,gold);
+ rect(-763,-182,1526,364,grad(-182,364,'#104257','#040f1e','#103447'));
+ for(let j=0;j<41;j++)rect(((j*173+t*1950)%1280)-330,j*8-164,35+32*(j%9),1+j%3,j%3?'#3fe9ff47':'#ffcc304b');
+ ctx.save();ctx.beginPath();ctx.moveTo(-743,-182);ctx.lineTo(35,-182);ctx.lineTo(-85,182);ctx.lineTo(-743,182);ctx.clip();
+ const z=1+t*.062;ctx.drawImage(sprites[37],-743-(z-1)*316,-198*z,786*z,393*z);ctx.restore();
+ poly([26,-182,39,-182,-81,182,-94,182],'#fff4b1');
+ poly([47,-182,54,-182,-65,182,-72,182],'#62fdff');
+ ctx.transform(1,0,-.13,1,327,0);
+ const who=players.every(q=>q.rider&&q.cast)?'双方':playerTag(p.i);
+ text(who+'   小4k    /    雅迪冠能',0,-106,37,'#8dfcff',7,'center',1);
+ text('冠能冲撞',0,-6,116,grad(-62,125,'#fffff1','#ffe052','#ff8d06'),13,'center',4);
+ cut(-228,79,456,62,8,'#ffcf32');
+ text('78 伤害    /    冲刺免控',0,110,32,ink,0,'center',1);
+ ctx.restore()
+}
+function sewStatus(p){
+ const x=p.i?W-453:48,y=156;
+ cut(x-4,y-4,413,57,7,ink);cut(x,y,405,49,5,'#3d2f10');
+ rect(x+5,y+43,Math.ceil(395*clamp(p.sew.chg/SEW.need,0,1)),4,'#ffd75a');
+ rect(x+15,y+17,29,17,'#ffd75a');rect(x+21,y+9,17,29,'#ffd75a');rect(x+25,y+15,9,17,'#3d2f10');
+ text('缝纫机 '+Math.floor(p.sew.chg)+'/'+SEW.need,x+52,y+20,21,'#ffe078',2,'left',1);
+ text('出拳充能 +7',x+250,y+20,19,paper,2,'left');
+}
+function rocketStatus(p){
+ const x=p.i?W-453:48,y=156,r=p.rocket;
+ cut(x-4,y-4,413,57,7,ink);cut(x,y,405,49,5,'#40310f');
+ if(r)rect(x+5,y+43,Math.ceil(395*clamp(r.hp/QIN.hp,0,1)),4,'#ffd24a');
+ poly([x+18,y+37,x+30,y+10,x+42,y+37],'#f2c53d');
+ poly([x+24,y+28,x+36,y+28,x+36,y+20,x+24,y+20],'#e2483a');
+ text(p.cuffed?'被逮捕·无法出招':r?(r.dead?'火箭已摧毁':r.big?'导弹已发射':'火箭 '+r.n+'/'+QIN.count):'推进器',x+52,y+20,21,p.cuffed?'#9adcff':'#ffe078',2,'left',1);
+ text(r?Math.ceil(Math.max(0,QIN.life-r.t)*10)/10+' 秒':'',x+383,y+20,25,gold,2,'right',1);
+}
+function sparks(x,y,color,n,style='hit',d=1){
+ fx.push({x,y,color,type:style,t:0,ttl:style==='ring'?.33:.22,d});
+ for(let i=0;i<n;i++){
+  let a=Math.random()*Math.PI*2,v=110+Math.random()*470;
+  fx.push({x,y,color:i%3?color:'#fffadc',type:'spark',t:0,ttl:.14+Math.random()*.28,vx:Math.cos(a)*v+d*95,vy:Math.sin(a)*v-80,size:3+Math.random()*6})
+ }
+}
+function dust(p){for(let j=0;j<8;j++)fx.push({x:p.x+(Math.random()-.5)*140,y:ground-4,type:'dust',t:0,ttl:.2+Math.random()*.2,vx:(Math.random()-.5)*400,vy:-Math.random()*106,size:5+Math.random()*15})}

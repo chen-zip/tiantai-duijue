@@ -202,8 +202,8 @@ function hud(p){
   rect(166+j*28,123,25,10,'#493451');
   if(n>0){rect(166+j*28,123,25*n,10,p.power>=100&&tick%1<.4?'#fffde1':p.claude?'#ff6947':gold);rect(166+j*28,123,25*n,3,'#fff2b4')}
  }
- for(let j=0;j<2;j++){
-  let x=577+j*33,y=51;
+ for(let j=0;j<(relay?teamSize:2);j++){
+  let x=(relay?544:577)+j*33,y=51;
   poly([x-12,y,x,y-12,x+12,y,x,y+12],score[i]>j?gold:'#403452',7);
   poly([x-9,y,x,y-9,x+9,y,x,y+9],score[i]>j?gold:'#2e223e',2,score[i]>j?'#fff5a6':'#c4a4bc')
  }
@@ -272,6 +272,7 @@ function controls(){
 }
 function draw(){
  if(phase==='select'){drawSelect();return}
+ if(phase==='result'&&report){drawReport();return}
  ctx.save();if(shake>.5)ctx.translate(Math.round(Math.sin(tick*172)*Math.min(10,shake)),Math.round(Math.cos(tick*230)*Math.min(6,shake*.55)));
  ctx.drawImage(sprites[2],-10,-6,1460,822);
  rect(-10,-10,1460,210,grad(0,200,'#110a32bd','#120b3022','#120b3000'));
@@ -497,6 +498,7 @@ function draw(){
  const cries=players.filter(p=>p.cry>=0).sort((a,b)=>a.cry-b.cry);
  if(cries.length)shoutBanner(cries[0].cry,cries[1]?.cry===cries[0].cry?'双方':playerTag(cries[0].i),cries[0].role);
  players.forEach(hud);timer();
+ if(relay)for(const i of [0,1])drawLineup(relay.teams[i],i,relay.teams[i].indexOf(picks[i]),false);
  if(phase==='home'&&!demo)vs();
  if(phase==='intro')text(counter>.64?'ROUND '+round:'准备',720,401,83,paper,16,'center',4);
  if(phase==='play'&&counter>0&&!players.some(p=>p.cast||p.dash))text('开战!',720,396,84,gold,16,'center',4);

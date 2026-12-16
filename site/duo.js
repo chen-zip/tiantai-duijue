@@ -21,6 +21,7 @@ function duoSound(fish){
 }
 function riceHeal(p,amount){
  const gain=Math.min(amount,MAX_HP-p.hp);
+ recordHeal(p,gain);
  p.hp+=gain;p.trail=Math.max(p.trail,p.hp);
  p.healValue=gain;p.healPop=68;
  sparks(p.x,ground-p.y-140,'#86ffb6',9,'ring',p.face);
@@ -71,6 +72,7 @@ function startReview(p){
  tone(185,540,.22,.1,'triangle');
 }
 function issueBan(p,o){
+ if(report)report[p.i].bans++;
  p.cast=REVIEW.cut;
  p.reviewLock=REVIEW.duration+REVIEW.cooldown;
  o.ban=REVIEW.duration;o.pending=false;

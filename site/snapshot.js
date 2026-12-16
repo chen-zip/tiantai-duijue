@@ -3,6 +3,7 @@
 let remotePause=false,remoteVoice=null;
 function netSnap(){
  return {t:Math.round(tick*1000),ph:phase,ck:Math.round(clock*1000),ct:Math.round(counter*1000),
+  report:phase==='result'?report:undefined,
   sc:score,rd:round,wn:win,paused,voice:line?[line.id,Math.round(line.start*1000)]:null,bgm:bgmId,ult:ultId,yu:yaruUsed,rv:round>0,sk:Math.round(shake*100),
   p:players.map(q=>({hp:q.hp,pw:q.power,x:Math.round(q.x*10),y:Math.round(q.y*10),f:q.face,
    cast:q.cast,cry:Math.round(q.cry*1000),armor:q.armor,spent:q.specialSpent,combo:q.combo,link:q.link,
@@ -20,7 +21,8 @@ function netSnap(){
 }
 function netApply(o,dt){
  if(!o||!o.p)return false;
- phase=o.ph;clock=o.ck/1000;counter=o.ct/1000;
+ phase=o.ph;if(phase==='result')report=o.report||null;
+ clock=o.ck/1000;counter=o.ct/1000;
  if(o.sc)score=o.sc.slice();if(o.rd)round=o.rd;if(o.wn!==undefined)win=o.wn;
  if(o.sk!==undefined)shake=o.sk/100;
  remotePause=!!o.paused;

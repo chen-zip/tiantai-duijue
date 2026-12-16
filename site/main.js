@@ -49,6 +49,10 @@ function previewStep(){
 function sync(){
  const home=phase==='home',end=phase==='result',sel=phase==='select';
  syncPractice();
+ $('relay').hidden=!home||!!demo||paused||!!window.NETROLE;
+ $('undoPair').hidden=!sel||!teamDraft?.[0].length;
+ document.querySelector('main').classList.toggle('relay',!!relay||!!teamDraft);
+ document.querySelector('main').classList.toggle('finished',end&&!!report);
  $('selection').hidden=!sel;
  document.querySelector('main').classList.toggle('selecting',sel);
 
@@ -72,6 +76,11 @@ function sync(){
  $('info').style.display=home||end?'':'none';$('pause').style.display=home||end?'none':'';
  $('cover').hidden=!paused;$('help').title=home||end?'操作说明 (Esc)':'暂停 (Esc)';
  $('title').textContent=home||end?'操作说明':'对战暂停';$('resume').textContent=home||end?'返回':'继续对战';
+ if(end&&report){
+  $('title').textContent='称号条件';
+  $('help').title='查看称号条件 (Esc)';
+  $('titleGuide').innerHTML=titleRules.map(([name,,rule])=>'<div><em>'+name+'</em>'+rule+'</div>').join('');
+ }
  $('reset').textContent=training?'重新训练':'重新对战';
  if(training&&!end){$('title').textContent='训练暂停';$('resume').textContent='继续训练'}
  $('back').hidden=home;$('reset').hidden=home||end;
@@ -95,7 +104,7 @@ function mode(){
 }
 initPractice();
 initSelect();
-for(let [id,fn] of Object.entries({start,mode,choose:enterSelect,peek:()=>previewSpecial(0),rightPeek:()=>previewSpecial(1),exitSelect,changeMode:mode,repick:enterSelect,audio:toggleSound,help:pause,resume:pause,back:()=>{setup(true);sync()},reset:()=>{setup();sync()},full})){
+for(let [id,fn] of Object.entries({start,mode,relay:openRelay,undoPair,choose:enterSelect,peek:()=>previewSpecial(0),rightPeek:()=>previewSpecial(1),exitSelect,changeMode:mode,repick:enterSelect,audio:toggleSound,help:pause,resume:pause,back:()=>{setup(true);sync()},reset:()=>{setup();sync()},full})){
  $(id).onclick=()=>{if(!loaded)return;unlock();$(id).blur();fn()}
 }
 const valid=keys.flat(),aliases={Numpad1:'Digit1',Numpad2:'Digit2',Numpad3:'Digit3',NumpadEnter:'Enter'};
@@ -103,6 +112,9 @@ window.addEventListener('keydown',e=>{
  if(!loaded||e.altKey||e.ctrlKey||e.metaKey)return;
  let k=aliases[e.code]||e.code;
  if(practiceKey(e,k))return;
+ if(k==='KeyR'&&phase==='home'||k==='Backspace'&&teamDraft){
+  e.preventDefault();if(!e.repeat){unlock();if(k==='KeyR')openRelay();else undoPair()}return;
+ }
  if((k==='Enter'||k==='Space')&&document.activeElement.tagName==='BUTTON')return;
  if(phase==='select'&&!e.repeat&&baoKey(k,true)){e.preventDefault();unlock();return}
  if(!valid.includes(k)&&!['Enter','Space','Escape','KeyP','KeyM','KeyV','KeyC','KeyQ'].includes(k))return;

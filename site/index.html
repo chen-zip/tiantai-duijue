@@ -85,6 +85,17 @@ em{color:#ffd556;font-style:normal}
 article{width:59cqw;padding:1.4cqw 2.7cqw}
 article p{margin:1cqw 0;line-height:1.65}
 
+#titleGuide,.finished article table,.finished article p,.relay .matchRule,.relayRule{display:none}
+.finished #titleGuide,.relay .relayRule{display:inline}
+#titleGuide{text-align:left;margin:1.5cqw auto;line-height:2.4}
+#titleGuide em{display:inline-block;width:12cqw;color:#ffdb69;font-style:normal}
+#relay{left:77.7%;width:16%;border-color:#ffc456;color:#ffe598}
+#undoPair{left:40%;width:20%;top:83.6%;height:4%;font-size:1.35cqw;color:#e6deff}
+#undoPair:hover{color:#ffd351}
+body:has(main.relay) #netpanel,body:has(main.relay) button#netbtn{display:none!important}
+main.finished #start{top:80%;height:8%}
+main.finished #choose.result{left:20%!important;top:81%;width:15%;height:6%}
+main.finished #mode{left:64%;top:81%;width:16%;height:6%}
 </style>
 <link rel="stylesheet" href="practice.css">
 <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
@@ -96,6 +107,8 @@ article p{margin:1cqw 0;line-height:1.65}
 <button id="mode" title="切换对手（C 键）">双人对战</button>
 <button id="level" class="sideAction" hidden title="切换电脑难度（N）"><kbd>N</kbd> 难度 <b>普通</b></button>
 <button id="train" class="sideAction" hidden><kbd>T</kbd> 训练模式</button>
+<button id="relay" class="sideAction" hidden><kbd>R</kbd> 3V3 车轮战</button>
+<button id="undoPair" hidden>退回上一位 · 退格键</button>
 <button id="trainOptions" hidden>训练设置　T</button>
 <button id="choose" class="pick" hidden><b>Q</b>选角</button>
 <button id="peek" class="pick" hidden><b>L</b><span>预览必杀</span></button>
@@ -114,16 +127,17 @@ article p{margin:1cqw 0;line-height:1.65}
 <div id="cover" hidden>
 <article role="dialog" aria-modal="true" aria-labelledby="title">
 <h1 id="title">操作说明</h1>
+<div id="titleGuide"></div>
 <table><tr><th>角色</th><th>移动</th><th>跳跃</th><th>防御</th><th>拳</th><th>腿</th><th>必杀</th></tr>
 <tr><td id="leftName">鹿鸽</td><td>A D</td><td>W</td><td>S</td><td>J</td><td>K</td><td>L</td></tr>
 <tr><td id="rightName">奶龙</td><td>← →</td><td>↑</td><td>↓</td><td>1</td><td>2</td><td>3</td></tr></table>
-<p><span class="matchRule"><em>先胜两局</em>　每人 200 体力，每局 60 秒，超时体力多者胜。</span>
+<p><span class="relayRule"><em>车轮战</em>　60 秒一轮，胜者保留体力与能量。平局双方换人。</span><span class="matchRule"><em>先胜两局</em>　每人 200 体力，每局 60 秒，超时体力多者胜。</span>
 <span class="trainingRule"><em>训练</em>　按 T 配置陪练、生命和能量，按 R 重置站位。</span><br>
 <em>连续技</em>　直拳命中后快按拳或腿追击，跳起攻击可飞踢。<br>
 <em>格挡</em>　普通格挡消耗防御槽，清空后破防 0.65 秒。完美格挡不耗槽。<br>
 <em>恢复</em>　1.5 秒未消耗防御值后每秒回 22 点，破防结束时回满。<br>
 <em>必杀</em>　满能量按 L 或 3，浮空时落地即放。2P 也可用小键盘。<br>
-<span class="matchRule"><em>次数</em>　每人每回合一次，奶龙和 Claude 可再次蓄满释放。</span>
+<span class="relayRule"><em>次数</em>　每人仅一次必杀，奶龙和 Claude 除外。</span><span class="matchRule"><em>次数</em>　每人每回合一次，奶龙和 Claude 可再次蓄满释放。</span>
 <span class="trainingRule"><em>辅助</em>　F1 显示判定，F2 显示数据，F3 切换速度。</span><br>
 <em>霸体</em>　释放后 0.4 秒内不会被打断或击退，仍会扣血。<br>
 <span id="skills"></span><br><span id="details"></span>
@@ -164,6 +178,8 @@ article p{margin:1cqw 0;line-height:1.65}
 <script src="abilities.js"></script>
 <script src="combat.js"></script>
 <script src="snapshot.js"></script>
+<script src="report.js"></script>
+<script src="relay.js"></script>
 <script src="match.js"></script>
 <script src="render.js"></script>
 <script src="effects.js"></script>

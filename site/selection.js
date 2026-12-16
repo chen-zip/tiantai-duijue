@@ -30,18 +30,21 @@ function portrait(role,side,x,y,size,bear=false,owner=side){
  ctx.drawImage(image,sx,role===3?(bear?20:0):(image.height-length)/2,length,length,0,0,size,size);
  ctx.restore();
 }
-function enterSelect(){
+function enterSelect(team=!!relay){
  if(phase==='select')return;
  if(phase==='home'&&!paused)setup(true);
+ teamDraft=team&&!window.NETROLE?[[],[]]:null;
  beforeSelect={bot,phase,paused,tick,line,training};
  draftSkin.splice(0,2,...baoSkin);clearBaoKeys();baoFocus=0;
  draft=picks.slice();ready=[false,false];lastPick=[tick,tick];
  clearKeys();stopVoice();paused=false;phase='select';sound('ui');sync();
 }
 function exitSelect(){
+ teamDraft=null;
  stopVoice();({bot,phase,paused,tick,line,training}=beforeSelect);sync();
 }
 function launchMatch(){
+ if(teamDraft){confirmPair();return}
  if(phase==='select'){picks=draft.slice();baoSkin.splice(0,2,...draftSkin);clearBaoKeys()}
  beat=0;setup();sync();
 }
@@ -49,7 +52,7 @@ function pick(side,index){
  if(phase!=='select')return;
  stopVoice();
  baoFocus=side;
- draft[side]=(index+roster.length)%roster.length;
+ draft[side]=teamDraft?nextAvailable(side,index,(index-draft[side]+roster.length)%roster.length===roster.length-1?-1:1):(index+roster.length)%roster.length;
  lastPick[side]=tick;ready[side]=false;
  sound('ui');syncSelect();
 }
@@ -111,9 +114,10 @@ function initSelect(){
 }
 function syncSelect(){
  const side=localSide();
+ $('undoPair').hidden=!teamDraft?.[0].length;
  $('changeMode').hidden=side>=0||training;
  $('exitSelect').hidden=side===1;
- $('start').querySelector('b').textContent=training?'开始训练':side<0?'开始对战':ready[side]?'取消准备':'确认角色';
+ $('start').querySelector('b').textContent=teamDraft?(teamDraft[0].length===2?'开战':'确认顺序'):training?'开始训练':side<0?'开始对战':ready[side]?'取消准备':'确认角色';
  $('start').querySelector('span').textContent=side===1?'1':'ENTER';
  document.querySelectorAll('#instructions .hints').forEach((row,i)=>{
   for(const btn of row.querySelectorAll('button'))btn.disabled=!ownsSide(i)
@@ -121,12 +125,12 @@ function syncSelect(){
  $('exitSelect').lastChild.textContent=beforeSelect.paused?'返回暂停':beforeSelect.phase==='result'?'返回结算':'返回首页';
  $('changeMode').querySelector('span').textContent=bot?'电脑陪练':'双人对战';
  for(let i=0;i<2;i++){
-  $('lock'+i).textContent=bot&&!i?'开战':ready[i]?'取消':'确认';
+  $('lock'+i).textContent=bot&&!i&&!teamDraft?'开战':ready[i]?'取消':'确认';
   $('listen'+i).textContent=mute?'已静音':'试听';
   for(let k=0;k<roster.length;k++){
    const btn=$('slot'+i+k);
    if(!btn)continue;
-   btn.disabled=!ownsSide(i);
+   btn.disabled=!ownsSide(i)||!!teamDraft?.[i].includes(k);
    const idx=k,role=roster[k];
    btn.setAttribute('aria-label',playerTag(i)+' 选择'+(role?role.name:''));
    btn.setAttribute('aria-pressed',String(idx===draft[i]));
@@ -174,7 +178,8 @@ function drawSide(i){
  ctx.restore();
  text(playerTag(i),at(105),248,34,ink,0,'center',2);
  text(r.name,at(44),313,r.name.length>4?41:60,paper,10,a,2);
- if(ready[i])text('已就绪',at(53),375,30,gold,8,a,1.5);
+ if(teamDraft)drawLineup(teamDraft[i],i,teamDraft[i].length,true);
+ else if(ready[i])text('已就绪',at(53),375,30,gold,8,a,1.5);
 }
 function drawRoster(i){
  const c=colors[i],idx=draft[i],cx=i?1164:276;
@@ -196,6 +201,10 @@ function drawRoster(i){
   ctx.font='18px Pixel, "Microsoft YaHei", sans-serif';
   ctx.scale(Math.min(1,81/ctx.measureText(label).width),1);
   text(label,0,0,18,on?ink:paper,0,'center',.7);ctx.restore();
+  if(teamDraft?.[i].includes(k)){
+   rect(x+2,y+2,86,78,'#0e0b20bf');
+   text('第 '+(teamDraft[i].indexOf(k)+1)+' 位',x+45,y+41,20,c);
+  }
   if(on){
    poly([x,y,x+32,y,x,y+28],c);
    poly([x+90,y+82,x+77,y+82,x+90,y+69],paper);
@@ -224,7 +233,7 @@ function drawSelect(){
   }
   ctx.restore();
  }
- text('角色选择',720,52,61,grad(20,64,'#ffffff','#fff8ce','#ffd65a'),9,'center',2);
+ text(teamDraft?'3V3 车轮战':'角色选择',720,52,teamDraft?45:61,grad(20,64,'#ffffff','#fff8ce','#ffd65a'),9,'center',2);
  rect(0,443,W,4,'#070520');rect(0,443,532,3,colors[0]);rect(908,443,532,3,colors[1]);
  for(let i=0;i<2;i++){
   const cx=i?1164:276;
@@ -233,13 +242,13 @@ function drawSelect(){
  const me=localSide();
  const status=me>=0?(ready[me]?'等待对手确认':ready[1-me]?'对手已就绪':'选择你的角色'):
   training?'选择角色和陪练':bot?'电脑 · '+levels[difficulty]:ready[0]?'等待 2P 确认':ready[1]?'等待 1P 确认':'双方选择角色';
- text(status,720,505,26,paper,5,'center',1);
+ text(teamDraft?'第 '+(teamDraft[0].length+1)+' 位出场':status,720,505,26,paper,5,'center',1);
  for(const i of [0,1]){
   const x=i?793:647,on=ready[i];
   cut(x-63,534,126,36,5,on?colors[i]:'#302543');
   text(playerTag(i)+(on?' 就绪':bot&&i?' 陪练':' 选角'),x,552,20,on?ink:colors[i],0,'center',.7);
  }
- text(training?'训练中按 T 设置陪练':bot&&me<0?'N 切换难度':'奶龙、Claude 可多次必杀',720,689,20,'#c5bce0',3);
+ if(!teamDraft?.[0].length)text(teamDraft?'按出场顺序选满三人':training?'训练中按 T 设置陪练':bot&&me<0?'N 切换难度':'奶龙、Claude 可多次必杀',720,689,20,'#c5bce0',3);
  rect(0,728,W,82,'#0c081e');rect(0,728,W,3,'#453759');
  ctx.restore();
 }
