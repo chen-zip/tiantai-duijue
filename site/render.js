@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:false});
-const ink='#140d26',gold='#ffdb42',paper='#fff8ea',sprites=files.map(src=>{let img=new Image;img.src=src;return img});
+const ink='#140d26',gold='#ffdb42',paper='#fff8ea',sprites=files.map(src=>{if(!src)return null;let img=new Image;img.src=src;return img});
 const frames=[
 [[51,12,289,389],[468,12,259,392],[873,55,306,345],[29,423,349,397],[436,423,357,393],[830,438,394,372],[70,838,228,336],[455,855,271,390],[823,1108,415,137],[35,22,356,362],[485,21,260,364],[849,30,383,356],[45,475,330,345],[468,417,335,409],[949,423,196,397],[40,870,366,283],[475,948,306,286],[952,845,204,402]],
 [[59,12,290,382],[465,23,293,370],[895,73,268,321],[36,435,369,359],[446,435,366,369],[820,445,405,349],[59,826,253,318],[405,848,326,366],[803,1037,427,181],[43,26,323,339],[480,30,281,339],[868,30,334,339],[44,468,313,321],[459,420,320,369],[926,434,223,355],[27,851,362,315],[448,935,345,287],[925,837,237,387]]];
@@ -8,10 +8,18 @@ const dragonPivots=[.481,.493,.45,.405,.266,.406,.49,.55,.5,.47,.425,.49,.50,.49
 const pivots=[.49,.45,.48,.39,.24,.40,.45,.56,.5,.47,.42,.48,.46,.43,.4,.31,.5,.5];
 frames.push([[0,0,418,418],[418,0,418,418],[836,0,418,418],[0,418,418,418],[418,418,418,418],[836,418,418,418],[0,836,418,418],[418,836,418,418],[836,836,418,418],[0,0,418,418],[418,0,418,418],[836,0,418,418],[0,418,418,418],[418,418,418,418],[836,418,418,418],[0,836,418,418],[418,836,418,418],[836,836,418,418]]);
 const pivot3=[.5,.5,.5,.5,.5,.5,.5,.5,.5,.5,.5,.5,.5,.5,.5,.5,.5,.5];
-frames[2][18]=[0,0,418,418];pivot3[18]=.5;frames[3]=frames[2].slice(0,18);frames[4]=frames[2].slice(0,18);frames[5]=frames[2].slice(0,18);frames[6]=frames[2].slice(0,18);
+frames[2][18]=[0,0,418,418];pivot3[18]=.5;frames[3]=frames[2].slice(0,18);frames[4]=frames[2].slice(0,18);frames[5]=frames[2].slice(0,18);
 frames[5]=[[47,9,299,397],[461,7,278,402],[868,42,320,365],[24,416,360,406],[428,420,371,402],[817,427,413,395],[65,833,241,341],[444,847,284,399],[811,1102,432,148],
 [7,3,389,388],[454,5,290,396],[813,11,433,386],[22,459,359,371],[439,403,355,426],[917,411,235,419],[9,861,389,306],[437,927,345,320],[921,832,240,422]];
-const pivotTable=[pivots,dragonPivots,pivot3,pivot3,pivot3,pivots,pivot3];
+// 猪肠姜：原图九个姿势。每帧最后一项是重心相对裁框左边的横坐标。
+const zhuFrames=[
+ [48,10,309,407,157],[450,10,304,407,154],[875,12,344,405,174],
+ [12,430,366,398,161],[426,429,398,398,115],[828,431,392,396,174],
+ [34,839,244,378,132],[424,846,289,397,148],[766,1048,477,190,239]
+];
+const zhuPoses=[0,1,2,3,4,5,6,7,8,0,1,0,0,3,1,4,6,5];
+frames[6]=zhuPoses.map(k=>zhuFrames[k]);
+const pivotTable=[pivots,dragonPivots,pivot3,pivot3,pivot3,pivots];
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
 function poly(arr,c,line=0,edge=ink){
  ctx.beginPath();for(let i=0;i<arr.length;i+=2)ctx.lineTo(arr[i],arr[i+1]);ctx.closePath();
@@ -53,21 +61,28 @@ function person(p){
  if(p.dash)return drawMotor(p);
  if(p.lu)return drawLu(p);
  if(p.fan)return drawFan(p);
- const k=pose(p),i=p.i,id=p.gid,bao=p.bao?baoFrame(p,k):null;
+ const k=p.pig&&p.cast>0?5:pose(p),i=p.i,id=p.gid,bao=p.bao?baoFrame(p,k):null;
  const [x,y,w,h,anchor]=bao?bao.frame:frames[id][k],s=bao?bao.scale:id===1?.94:(id===2||id===3||id===4||id===6)?.80:.935;
  const bounce=k===0?Math.floor(3.6*(1+Math.sin(tick*5.6+i*1.8))):0;
- const floor=Math.round(ground-p.y),left=Math.round(-(bao?anchor:w*pivotTable[id][k])*s),height=Math.round(h*s)-bounce;
+ const floor=Math.round(ground-p.y),left=Math.round(-(bao||p.pig?anchor:w*pivotTable[id][k])*s),height=Math.round(h*s)-bounce;
  let top=floor-height-(k===15?34:0);
  ctx.save();ctx.translate(Math.round(p.x),0);ctx.scale(p.face,1);
  if(p.rage)drawAura(k,left,top,Math.round(w*s),height,p);
  ctx.imageSmoothingEnabled=true;
  if(p.flash>.04&&phase==='play')ctx.filter='brightness(1.52) saturate(.75)';
  if(p.freeze>0&&phase==='play')ctx.filter='sepia(.55) brightness(1.2) saturate(1.4)';
- const image=bao?sprites[43+p.skin]:sprites[id<2?id+(k>=9?4:0):id===2?(k>=18?25:(k>=9?21:20)):id===3?(k>=9?27:26):id===4?(k>=9?31:30):id===5?(k>=9?35:34):(k>=9?39:38)];
+ const image=bao?sprites[43+p.skin]:sprites[id<2?id+(k>=9?4:0):id===2?(k>=18?25:(k>=9?21:20)):id===3?(k>=9?27:26):id===4?(k>=9?31:30):id===5?(k>=9?35:34):38];
  if(p.yaruGlow>0){
   const gr=ctx.createRadialGradient(0,top+height*.45,8,0,top+height*.45,height*.78);
   gr.addColorStop(0,'#ffd75a6e');gr.addColorStop(.55,'#ffcc4a33');gr.addColorStop(1,'#ffcc4a00');
   ctx.save();ctx.fillStyle=gr;ctx.fillRect(left-height*.8,top-height*.8,Math.round(w*s)+height*1.6,height*2.4);ctx.restore();
+ }
+ // 跳跃帧右上角有残留色块，仅在绘制时避开，不裁掉下方的拳头。
+ if(p.pig&&zhuPoses[k]===6){
+  ctx.beginPath();
+  ctx.rect(left,top,Math.round(w*s),height);
+  ctx.rect(left+Math.round(202*s),top,Math.round((w-202)*s),Math.round(115*s));
+  ctx.clip('evenodd');
  }
  ctx.drawImage(image,x,y,w,h,left,top,Math.round(w*s),height);
  if(p.rage){ctx.filter='none';drawEnchant(p,k,floor)}
@@ -124,7 +139,7 @@ function shoutBanner(t,who,role){
    rect(x,y,45+i%8*36,i%3+1,i%4?(yaruS?'#ffd75a66':'#50dfff55'):'#fffffcaf')
   }
   ctx.save();ctx.beginPath();ctx.moveTo(0,-169);ctx.lineTo(641,-169);ctx.lineTo(481,169);ctx.lineTo(0,169);ctx.closePath();ctx.clip()
-  const size=672+Math.floor(t*21);ctx.drawImage(sprites[role===8?41:role===6?33:role===5?29:(yaruS?23:7)],-23,-size*.54,size,size);ctx.restore()
+  const size=672+Math.floor(t*21);ctx.drawImage(sprites[role===8?40:role===6?33:role===5?29:(yaruS?23:7)],-23,-size*.54,size,size);ctx.restore()
   poly([636,-169,655,-169,495,169,476,169],'#e5ffff');
   poly([662,-169,675,-169,514,169,502,169],yaruS?'#ffd75a':'#35dffe')
   ctx.translate(1000,0);ctx.transform(1,0,-.14,1,0,0)

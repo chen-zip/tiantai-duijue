@@ -154,6 +154,6 @@ function frame(now){
  }
  requestAnimationFrame(frame)
 }
-Promise.all([document.fonts.load('24px Pixel'),...sprites.map(img=>img.decode())]).then(()=>{
+Promise.all([document.fonts.load('24px Pixel'),...sprites.filter(Boolean).map(img=>img.decode())]).then(()=>{
   loaded=true;setup(true);sync();$('loading').hidden=true;requestAnimationFrame(frame)
 }).catch(e=>{$('loading').textContent='加载失败，请使用最新版 Edge 或 Chrome 打开';console.error(e)})

@@ -1,6 +1,17 @@
 
 'use strict';
-const files=Array.from({length:51},(_,i)=>'assets/'+String(i).padStart(2,'0')+(i<45?'.webp':'.png'));
+// 39、41 为旧动作和特写的保留位置，避免改变其他角色的资源编号。
+const files=[
+ "assets/00.webp","assets/01.webp","assets/02.webp","assets/03.webp","assets/04.webp","assets/05.webp",
+ "assets/06.webp","assets/07.webp","assets/08.webp","assets/09.webp","assets/10.webp","assets/11.webp",
+ "assets/12.webp","assets/13.webp","assets/14.webp","assets/15.webp","assets/16.webp","assets/17.webp",
+ "assets/18.webp","assets/19.webp","assets/20.webp","assets/21.webp","assets/22.webp","assets/23.webp",
+ "assets/24.webp","assets/25.webp","assets/26.webp","assets/27.webp","assets/28.webp","assets/29.webp",
+ "assets/30.webp","assets/31.webp","assets/32.webp","assets/33.webp","assets/34.webp","assets/35.webp",
+ "assets/36.webp","assets/37.webp","assets/38.png",null,"assets/40.png",null,
+ "assets/42.webp","assets/43.webp","assets/44.webp","assets/45.png","assets/46.png","assets/47.png",
+ "assets/48.png","assets/49.png","assets/50.png"
+];
 const voiceFiles={"zhu3":"audio/zhu3.mp3","zhu1":"audio/zhu1.mp3","zhu2":"audio/zhu2.mp3","zhu":"audio/zhu.mp3","rider":"audio/rider.mp3","riderUlt":"audio/rider-ult.m4a","harry":"audio/harry.mp3","fan":"audio/fan.mp3","yaru":"audio/yaru.mp3","wang":"audio/wang.mp3","join":"audio/join.mp3","special":"audio/special.mp3","win":"audio/win.mp3"};
 const W=1440,H=810,ground=663,step=1/120,shoutCue=1.325,shoutLength=3.12;
 // 两套图集共用动作时序及判定。裁框最后一列是相对左边缘的支撑点。
