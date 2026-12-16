@@ -10,7 +10,9 @@ const document={...element,createElement:()=>({...element}),getElementById:()=>e
  fonts:{load:()=>new Promise(()=>{})}};
 const context=vm.createContext({assert:require('node:assert/strict'),console,document,
  window:{addEventListener:noop},Image:class{decode(){}}});
-for(const name of ['opponent.js','practice.js','duo.js','duo-art.js','game.js']){
+const page=fs.readFileSync(path.join(__dirname,'../site/index.html'),'utf8');
+for(const [,name] of page.matchAll(/<script src="([\w-]+\.js)"><\/script>/g)){
+ if(name==='net.js')continue;
  const src=fs.readFileSync(path.join(__dirname,'../site',name),'utf8');
  vm.runInContext(src,context,{filename:name});
 }

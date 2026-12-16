@@ -29,7 +29,7 @@ const html = read('index.html')
   .replace('<link rel="stylesheet" href="practice.css">', () => '<style>\n' + read('practice.css') + '\n</style>')
   .replace(/<script async src="https:[^"]*workbuddy-analytics[^"]*"><\/script>/, '')
   .replace('<script src="net.js"></script>', '')
-  .replace(/<script src="(opponent|practice|duo|duo-art|game)\.js"><\/script>/g, (_, name) => {
+  .replace(/<script src="([\w-]+)\.js"><\/script>/g, (_, name) => {
     const script = name === 'game' ? game : read(name + '.js');
     return '<script>\n' + script.replace(/<\/script/gi, '<\\/script') + '\n</script>';
   })
