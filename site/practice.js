@@ -144,6 +144,9 @@ function drawGuard(p,pos){
  rect(x-3,y-3,462,15,ink);rect(x,y,456,9,'#42334b');
  const w=Math.round(456*p.guardHP/GUARD.max);
  rect(p.i?x+456-w:x,y,w,9,color);
+ if(p.guardHP<=25&&!broken){
+  ctx.save();ctx.globalAlpha=.3+.25*Math.sin(tick*14);rect(x,y,456,9,'#ff4533');ctx.restore();
+ }
  for(let j=1;j<4;j++)rect(x+114*j,y,2,9,ink);
  const value=broken?'破防 '+(Math.ceil(p.broken*10)/10).toFixed(1):'防 '+Math.ceil(p.guardHP);
  text(value,pos(610),148,17,broken?'#ffe94f':'#fff',4,p.i?'left':'right',1);
@@ -161,7 +164,7 @@ function drawTrainingBoxes(){
   // The engine tests the target's center line, not the opaque pixels of its sprite.
   box(p.x-6,y-height,12,height-15,green);
   if(gap&&!p.dash)box(p.x-gap/2,y-50,gap,50,blue);
-  const a=moves[p.action];
+  const a=moveFor(p);
   if(a&&a.reach&&p.action!=='bolt'&&p.age>=a.wind&&p.age<=a.end)
    box(p.x-18*p.face,y-a.level-4,p.face*(reachFor(p,p.action)+18),8,red);
   if(p.yaru&&(p.cast||p.yaruGlow>0))box(p.x-YARU.radius,ground-330,YARU.radius*2,330,yellow);
@@ -184,7 +187,8 @@ function drawPractice(){
  const [a,b]=players;
  const dim='#c4b6e3',cyan='#75f2de';
  const fmt=n=>String(Math.round(n*100)/100);
- const move=a.dash?'冲撞':a.cast?roster[a.role].skill:a.bao&&a.action==='wave'?'星链脉冲':moveLabel[a.action];
+ const route=a.action&&({JJ:'勾拳',JK:'快踢',JJJ:'重拳',JJK:'挑飞',counter:'防反'})[a.route];
+ const move=a.dash?'冲撞':a.cast?roster[a.role].skill:a.bao&&a.action==='wave'?'星链脉冲':route||moveLabel[a.action];
  if(move)stats.lastMove=move;
  const action=b.broken?'破防':b.freeze?'硬控':b.pin?'束缚':b.stun?'受击':b.guard?'防御':b.action?'出招':b.y?'腾空':'自由';
  const timeLeft=Math.max(b.stun,b.block,b.freeze,b.pin,b.broken);

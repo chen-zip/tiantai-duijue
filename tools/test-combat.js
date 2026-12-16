@@ -21,6 +21,64 @@ function checks(){
   training=bot=train;picks=[a,b];setup();phase='play';return players;
  }
  function run(frames){for(let i=0;i<frames;i++)update(step)}
+ // Input tests use the same 120 Hz steps, hit stop and buffer as keyboard play.
+ function closeMatch(side=0,distance=184){
+  const ps=match();ps[0].x=600;ps[1].x=600+distance;
+  return [ps[side],ps[1-side]];
+ }
+ function press(p,key){pressKey(keys[p.i][key]);run(1)}
+ function until(ok,label,limit=90){
+  for(let i=0;i<limit&&!ok();i++)run(1);
+  assert.ok(ok(),label);
+ }
+ for(const side of [0,1]){
+  {
+   const [p,o]=closeMatch(side);
+   for(const k of [4,4,5])pressKey(keys[side][k]);
+   until(()=>p.combo===3,'batched inputs');assert.equal(MAX_HP-o.hp,28);
+  }
+  for(const [sequence,damage] of [['J',7],['K',13],['JJ',17],['JK',19],['JJJ',26],['JJK',28]]){
+   const [p,o]=closeMatch(side);
+   for(let i=0;i<sequence.length;i++){
+    press(p,sequence[i]==='J'?4:5);
+    until(()=>p.combo===i+1,sequence+' hit '+(i+1));
+   }
+   assert.equal(MAX_HP-o.hp,damage);assert.equal(p.comboDamage,damage);
+   if(sequence==='JJK'){
+    assert.ok(o.launched);press(p,2);until(()=>p.y>0,'jump cancel');
+    press(p,5);until(()=>p.combo===4,'air pursuit');
+    assert.equal(p.comboDamage,40);assert.ok(o.protect>0);
+    strike(p,o,'air',p.face);assert.equal(p.comboDamage,40);
+   }
+  }
+  const [p,o]=closeMatch(side);
+  press(p,4);held.add(keys[o.i][3]);until(()=>o.block>0,'perfect guard');
+  assert.equal(o.hp,MAX_HP);assert.equal(o.guardHP,100);assert.equal(freeze,.08);
+  press(o,4);until(()=>p.hp<MAX_HP,'guard counter');
+  assert.equal(MAX_HP-p.hp,12);assert.equal(o.route,'counter');
+ }
+ {
+  const [p,o]=closeMatch();held.add(keys[1][3]);run(16);
+  press(p,4);until(()=>p.hit,'blocked jab');press(p,4);run(24);
+  assert.equal(o.guardHP,88);assert.equal(p.combo,0);assert.equal(p.route,'J');
+  press(o,4);until(()=>p.hp<MAX_HP,'regular block counter');
+  assert.equal(MAX_HP-p.hp,12);
+ }
+ {
+  const [p,o]=closeMatch();strike(p,o,'punch',1);
+  assert.equal(freeze,.045);assert.equal(shake,3);
+  const snap=netSnap();fx=[];netApply(snap,step);netApply(snap,step);
+  assert.equal(fx.filter(e=>e.type==='damage').length,1);
+  assert.equal(p.comboDamage,7);assert.equal(o.guardHP,100);
+ }
+ {
+  const [p,o]=closeMatch();
+  for(let i=0;i<4;i++)strike(p,o,'kick',1);
+  assert.equal(p.normalDamage,49);assert.ok(o.protect>0);
+  strike(p,o,'punch',1);assert.equal(MAX_HP-o.hp,49);
+  strike(p,o,'ram',1);assert.equal(MAX_HP-o.hp,127);
+ }
+
 
  // Damage sources that bypass strike() must respect both shields and bear form.
  let [a,b]=match(8,1);

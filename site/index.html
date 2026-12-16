@@ -82,8 +82,9 @@ em{color:#ffd556;font-style:normal}
 .hints kbd:last-of-type{margin-right:.25cqw}
 #choose.result{top:67%;left:44%!important;width:12%;height:5%;font-size:1.6cqw}
 #credits{display:block;color:#c6bada;margin-top:.35cqw}
-article{width:59cqw;padding:1.4cqw 2.7cqw}
-article p{margin:1cqw 0;line-height:1.65}
+article{max-height:95%;overflow:auto;width:59cqw;padding:1.4cqw 2.7cqw}
+article p{margin:.75cqw 0;font-size:1.4cqw;line-height:1.52}
+article h1{margin-bottom:.55cqw}
 
 </style>
 <link rel="stylesheet" href="practice.css">
@@ -113,15 +114,18 @@ article p{margin:1cqw 0;line-height:1.65}
 </nav>
 <div id="cover" hidden>
 <article role="dialog" aria-modal="true" aria-labelledby="title">
-<h1 id="title">操作说明</h1>
+<h1 id="title">操作说明</h1><button id="shake" style="top:2.35cqw;right:2.7cqw;color:#8beaff;font-size:1.4cqw"></button>
 <table><tr><th>角色</th><th>移动</th><th>跳跃</th><th>防御</th><th>拳</th><th>腿</th><th>必杀</th></tr>
 <tr><td id="leftName">鹿鸽</td><td>A D</td><td>W</td><td>S</td><td>J</td><td>K</td><td>L</td></tr>
 <tr><td id="rightName">奶龙</td><td>← →</td><td>↑</td><td>↓</td><td>1</td><td>2</td><td>3</td></tr></table>
 <p><span class="matchRule"><em>先胜两局</em>　每人 200 体力，每局 60 秒，超时体力多者胜。</span>
 <span class="trainingRule"><em>训练</em>　按 T 配置陪练、生命和能量，按 R 重置站位。</span><br>
-<em>连续技</em>　直拳命中后快按拳或腿追击，跳起攻击可飞踢。<br>
-<em>格挡</em>　普通格挡消耗防御槽，清空后破防 0.65 秒。完美格挡不耗槽。<br>
-<em>恢复</em>　1.5 秒未消耗防御值后每秒回 22 点，破防结束时回满。<br>
+<em>连招</em>　命中后按 JJJ 重拳收尾，JK 快踢，JJK 挑飞。<br>
+<em>追击</em>　挑飞后按 W 再按 K。2P 用 112 → ↑ → 2。<br>
+<em>保护</em>　第 4 击起普攻八折，累计 45 伤害或追空一次后弹开。<br>
+<em>防反</em>　格挡后 0.32 秒内按住防御加拳（S＋J 或 ↓＋1）。<br>
+<em>格挡</em>　迎击前 95 毫秒内防御可完美格挡，不扣血、不耗槽。<br>
+<em>恢复</em>　1.5 秒未耗槽后每秒回 22，破防 0.65 秒后回满。<br>
 <em>必杀</em>　满能量按 L 或 3，浮空时落地即放。2P 也可用小键盘。<br>
 <span class="matchRule"><em>次数</em>　每人每回合一次，奶龙可在能量攒满后再次释放。</span>
 <span class="trainingRule"><em>辅助</em>　F1 显示判定，F2 显示数据，F3 切换速度。</span><br>
