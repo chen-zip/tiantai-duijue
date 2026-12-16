@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const site = path.join(__dirname, '..', 'site');
-const output = path.resolve(__dirname, '..', '..', '天台对决-离线试玩版-v2-Q版.html');
+const output = path.resolve(__dirname, '..', '..', '天台对决-离线试玩版-v3-车轮战.html');
 const read = file => fs.readFileSync(path.join(site, file), 'utf8');
 const types = {'.webp':'image/webp', '.png':'image/png', '.woff2':'font/woff2', '.mp3':'audio/mpeg', '.m4a':'audio/mp4'};
 function embed(file) {
@@ -24,12 +24,12 @@ const game = source
   .replace(/^const voiceFiles=.*;$/m, () => 'const voiceFiles=' + JSON.stringify(voices) + ';');
 
 const html = read('index.html')
-  .replace('</title>', ' · 离线试玩版 v2</title>')
+  .replace('</title>', ' · 离线试玩版 v3</title>')
   .replace('url(font.woff2)', () => 'url(' + embed('font.woff2') + ')')
   .replace('<link rel="stylesheet" href="practice.css">', () => '<style>\n' + read('practice.css') + '\n</style>')
   .replace(/<script async src="https:[^"]*workbuddy-analytics[^"]*"><\/script>/, '')
   .replace('<script src="net.js"></script>', '')
-  .replace(/<script src="(opponent|practice|duo|duo-art|game)\.js"><\/script>/g, (_, name) => {
+  .replace(/<script src="([\w-]+)\.js"><\/script>/g, (_, name) => {
     const script = name === 'game' ? game : read(name + '.js');
     return '<script>\n' + script.replace(/<\/script/gi, '<\\/script') + '\n</script>';
   })
