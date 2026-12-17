@@ -338,6 +338,23 @@ function checks(){
  endDuel(1,0);endDuel(1,0);assert.ok(hasTitle(1,'假牙'));
  setup();endDuel(0,0);endDuel(0,0);endDuel(0,0);assert.ok(!hasTitle(0,'假牙')&&!hasTitle(1,'假牙'));
  setup(true);
- console.log('Combat, training, match reports, titles and 3v3 relay checks passed.');
+ // 随机只在整场开局抽取，单挑小局及车轮换人保留出场顺序。
+ for(let i=0;i<120;i++){
+  const team=drawTeam(3);
+  assert.equal(new Set(team).size,3);assert.ok(team.every(n=>roster[n]));
+ }
+ for(const role of ['guest','viewer']){
+  window.NETROLE=role;randomDuel(true);assert.equal(phase,'home');assert.equal(relay,null);
+ }
+ window.NETROLE=null;
+ randomDuel(false);const single=picks.slice();
+ assert.ok(randomMatch&&!relay);endDuel(10,0);assert.deepEqual(picks,single);
+ endDuel(10,0);assert.equal(phase,'result');
+ randomDuel(true);const order=relay.teams.map(t=>t.slice());
+ assert.deepEqual(picks,order.map(t=>t[0]));
+ endDuel(70,0);assert.deepEqual(picks,[order[0][0],order[1][1]]);
+ assert.deepEqual(relay.teams,order);assert.equal(players[0].hp,70);
+ setup(true);assert.ok(!randomMatch&&!relay);
+ console.log('Combat, training, match reports, titles, random duels and 3v3 relay checks passed.');
 }
 vm.runInContext('('+checks.toString()+')()',context);

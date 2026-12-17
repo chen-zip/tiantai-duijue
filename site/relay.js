@@ -17,7 +17,7 @@ function nextAvailable(i,index,dir=1){
 function confirmPair(){
  for(let i=0;i<2;i++)teamDraft[i].push(draft[i]);
  if(teamDraft[0].length===teamSize){
-  relay={teams:teamDraft};
+  randomMatch=false;relay={teams:teamDraft};
   teamDraft=null;
   baoSkin.splice(0,2,...draftSkin);
   clearBaoKeys();beat=0;setup();sync();return;
@@ -33,7 +33,7 @@ function undoPair(){
 function prepareRelay(home,next){
  if(home||training){relay=null;teamDraft=null}
  // 客机的队伍和出场顺序都随房主下发的开局数据走，自己不推算。
- if(!relay||window.NETROLE==='guest')return;
+ if(!relay||window.NETROLE==='guest'||window.NETROLE==='viewer')return;
  // 对方累计淘汰的人数即本队下一位出场序号。
  picks=relay.teams.map((team,i)=>team[next?score[1-i]:0]);
 }

@@ -2,7 +2,7 @@
 let draft=picks.slice(),ready=[false,false],lastPick=[0,0],beforeSelect;
 // 只有在线房间限制选角归属。同机时仍可分别控制两栏。
 const localSide=()=>window.NETROLE==='guest'?1:window.NETROLE==='host'&&window.NETPEER?0:-1;
-const ownsSide=i=>localSide()<0||localSide()===i;
+const ownsSide=i=>window.NETROLE!=='viewer'&&(localSide()<0||localSide()===i);
 const slotX=(side,index)=>8+side*874+(index%6)*92;
 const slotY=index=>index<6?539:631;
 const tips=[
@@ -45,7 +45,7 @@ function exitSelect(){
 }
 function launchMatch(){
  if(teamDraft){confirmPair();return}
- if(phase==='select'){picks=draft.slice();baoSkin.splice(0,2,...draftSkin);clearBaoKeys()}
+ if(phase==='select'){randomMatch=false;picks=draft.slice();baoSkin.splice(0,2,...draftSkin);clearBaoKeys()}
  beat=0;setup();sync();
 }
 function pick(side,index){
@@ -241,7 +241,7 @@ function drawSelect(){
   cut(cx-137,434,274,44,9,'#211a3d');drawRoster(i)
  }
  const me=localSide();
- const status=me>=0?(ready[me]?'等待对手确认':ready[1-me]?'对手已就绪':'选择你的角色'):
+ const status=window.NETROLE==='viewer'?'观战 · 等待双方选角':me>=0?(ready[me]?'等待对手确认':ready[1-me]?'对手已就绪':'选择你的角色'):
   training?'选择角色和陪练':bot?'电脑 · '+levels[difficulty]:ready[0]?'等待 2P 确认':ready[1]?'等待 1P 确认':'双方选择角色';
  text(teamDraft?'第 '+(teamDraft[0].length+1)+' 位出场':status,720,505,26,paper,5,'center',1);
  for(const i of [0,1]){

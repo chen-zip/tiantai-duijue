@@ -97,6 +97,33 @@ body:has(main.relay) button#netbtn:not(.on){display:none!important}
 main.finished #start{top:80%;height:8%}
 main.finished #choose.result{left:20%!important;top:81%;width:15%;height:6%}
 main.finished #mode{left:64%;top:81%;width:16%;height:6%}
+#modePicker{width:58cqw;max-width:none;max-height:none;padding:0;color:#fff9ec;background:#1b142e;border:.2cqw solid #9984bc;box-shadow:0 0 0 .46cqw #0b061c,0 1cqw 0 .46cqw #0b061ca6}
+#modePicker::backdrop{background:#0d071bc4}
+.modeBody{padding:2cqw 2.4cqw;background:linear-gradient(135deg,#2d2246,transparent 58%)}
+#modePicker button{position:relative;font-weight:bold}
+#modePicker header,#modePicker footer,.opponents{display:flex;align-items:center;justify-content:space-between}
+#modeTitle{font-size:2.6cqw;letter-spacing:.15em;color:#ffde64;text-shadow:0 .23cqw #9c411b}
+#modeTitle:before{content:'';display:inline-block;width:.54cqw;height:2cqw;background:#ffd65c;margin-right:1cqw;box-shadow:.38cqw .32cqw #be5034;transform:skew(-12deg)}
+#closeModes,#modePicker footer{font-size:1.15cqw;color:#bfb3d6}
+.opponents{justify-content:flex-start;gap:1cqw;margin:1.25cqw 0}
+.opponents button{background:#130f24;border:.1cqw solid #594772;padding:.5cqw .92cqw;font-size:1.22cqw;color:#80edff}
+.opponents button:disabled{cursor:default}
+#modePicker button:hover:not(:disabled){color:#ffe464}
+.modeTabs,.formats{display:grid;grid-template-columns:1fr 1fr;gap:1.1cqw}
+.modeTabs{background:#100b1e;gap:.3cqw;padding:.32cqw}
+.modeTabs button{font-size:1.72cqw;height:3.6cqw;color:#b8aace;letter-spacing:.12em}
+#modePicker .modeTabs [aria-pressed=true]{color:#241327;background:linear-gradient(#fff49a 8%,#ffdb47 9% 90%,#e38a21 91%)}
+.formats{margin:1.35cqw 0}
+.formats button{flex-direction:column;border:.16cqw solid #645078;padding:0 0 1.4cqw;background:#271e40;box-shadow:0 .36cqw #100a1f}
+.formats button:hover,.formats button:focus-visible{border-color:#ffdf56;background:#38294c}
+.formats strong{font-size:2.14cqw;letter-spacing:.1em;margin:1cqw 0 .47cqw}
+.formats small{font-size:1.2cqw;color:#ded2ef;font-weight:400}
+.duelArt{display:flex;width:100%;height:9.4cqw;align-items:center;justify-content:center;gap:2cqw;overflow:hidden;background:repeating-linear-gradient(-60deg,#ffffff08 0 .22cqw,transparent .22cqw 1.2cqw),linear-gradient(112deg,#196f92,#292453 49%,#ffdb70 49.3% 50.4%,#4a1841 50.7%,#b7324d)}
+.duelArt b,.duelArt i{font:italic 1000 6.7cqw/.98 Arial,sans-serif;color:#a7f8ff;text-shadow:.24cqw .3cqw #09244a,-.12cqw -.12cqw #142246}
+.duelArt b:last-child{color:#ffc2ab;text-shadow:.24cqw .3cqw #500c2a}
+.duelArt i{font-size:2.6cqw;color:#ffe961;background:#17102f;padding:.4cqw .85cqw;transform:skew(-9deg);text-shadow:.15cqw .15cqw #ab4238}
+.lottery .duelArt{background:repeating-linear-gradient(-60deg,#ffffff08 0 .22cqw,transparent .22cqw 1.2cqw),linear-gradient(112deg,#206b92,#362359 49%,#ffdb70 49.3% 50.4%,#4a1841 50.7%,#b7324d)}
+.lottery #randomPick:before{content:"⚄";font:2.15cqw/1 sans-serif;margin-right:.55cqw}
 </style>
 <link rel="stylesheet" href="practice.css">
 <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
@@ -104,11 +131,23 @@ main.finished #mode{left:64%;top:81%;width:16%;height:6%}
 <body>
 <main>
 <canvas width="1440" height="810" aria-label="天台对决，校园格斗"></canvas>
+<dialog id="modePicker" aria-labelledby="modeTitle">
+ <div class="modeBody">
+  <header><strong id="modeTitle">对战模式</strong><button id="closeModes">返回　ESC</button></header>
+  <div class="opponents"><button id="pickOpponent"></button><button id="pickLevel"></button></div>
+  <div class="modeTabs"><button id="freePick">自由选人</button><button id="randomPick">随机对决</button></div>
+  <div class="formats">
+   <button id="singleDuel"><span class="duelArt"><b>1</b><i>VS</i><b>1</b></span><strong>单角色</strong><small id="singleRule"></small></button>
+   <button id="relayDuel"><span class="duelArt"><b>3</b><i>VS</i><b>3</b></span><strong>车轮战</strong><small id="relayRule"></small></button>
+  </div>
+  <footer><span id="modeHint"></span><span>← → 切换　1 / 3 选择</span></footer>
+ </div>
+</dialog>
 <button id="start"><i></i><b>开始对战</b><span>ENTER</span></button>
 <button id="mode" title="切换对手（C 键）">双人对战</button>
 <button id="level" class="sideAction" hidden title="切换电脑难度（N）"><kbd>N</kbd> 难度 <b>普通</b></button>
 <button id="train" class="sideAction" hidden><kbd>T</kbd> 训练模式</button>
-<button id="relay" class="sideAction" hidden><kbd>R</kbd> 3V3 车轮战</button>
+<button id="relay" class="sideAction" hidden><kbd>F</kbd> 随机对决</button>
 <button id="undoPair" hidden>退回上一位 · 退格键</button>
 <button id="trainOptions" hidden>训练设置　T</button>
 <button id="choose" class="pick" hidden><b>Q</b>选角</button>
@@ -190,6 +229,7 @@ main.finished #mode{left:64%;top:81%;width:16%;height:6%}
 <script src="effects.js"></script>
 <script src="sound.js"></script>
 <script src="selection.js"></script>
+<script src="modes.js"></script>
 <script src="main.js"></script>
 <script src="net.js"></script>
 </body>

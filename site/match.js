@@ -2,6 +2,7 @@
 let demo=null,matchOver=false;
 function setup(home=false,next=false){
  if(home||window.NETROLE)training=false;
+ if(home||training)randomMatch=false;
  matchOver=false;
  prepareRelay(home,next);
  resetReport(home,next);
@@ -56,7 +57,7 @@ function update(dt){
  }
  tick+=dt;
  if(phase==='select')return;
- if(typeof NETROLE!=='undefined'&&NETROLE==='guest'&&NETC&&NETC.open){
+ if(typeof NETROLE!=='undefined'&&(NETROLE==='guest'||NETROLE==='viewer')&&NETC&&NETC.open){
   if(NETLAST&&players&&players.length===2&&phase!=='home'&&phase!=='select')netApply(NETLAST,dt);
   if(remotePause){
    tick-=dt;
