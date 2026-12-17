@@ -94,19 +94,18 @@ function sync(){
  $('credits').hidden=!picks.some(n=>n===0||n===1||n===7);
  $('waves').style.display=mute?'none':'';$('mute').style.display=mute?'':'none';
  document.querySelector('nav').inert=paused;
- $('help').hidden=false;syncStory();
  oldPhase=phase
 }
-function pause(){if(phase==='story')return;clearKeys();paused=!paused;syncVoice();sync()}
+function pause(){clearKeys();paused=!paused;syncVoice();sync()}
 function toggleSound(){mute=!mute;if(bus)bus.gain.value=mute?0:.46;sync();if(!mute)sound('ui')}
 async function full(){
  try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
  catch{$('full').title='请按 F11 进入全屏'}
 }
-function start(){if(paused)pause();else if(story)stageAction();else if(phase==='home')openModes();else if(phase==='select')acceptSelection();else if(phase==='result'){if(randomMatch)randomDuel(!!relay);else launchMatch()}}
+function start(){if(paused)pause();else if(phase==='home')openModes();else if(phase==='select')acceptSelection();else if(phase==='result'){if(randomMatch)randomDuel(!!relay);else launchMatch()}}
 function mode(){
- if(paused||viewing()||localSide()===1||(localSide()===0&&!['result','story'].includes(phase))||storyDraft||(training&&phase==='select'))return;
- if(phase==='result'||phase==='story'){setup(true);sync()}
+ if(paused||viewing()||localSide()===1||(localSide()===0&&phase!=='result')||(training&&phase==='select'))return;
+ if(phase==='result'){setup(true);sync()}
  else if(phase==='home'||phase==='select'){bot=!bot;ready.fill(false);sound('ui');sync()}
 }
 initModes();
@@ -132,7 +131,6 @@ window.addEventListener('keydown',e=>{
  if(!loaded||e.altKey||e.ctrlKey||e.metaKey)return;
  let k=aliases[e.code]||e.code;
  if(k==='KeyZ'){e.preventDefault();if(!e.repeat)toggleShake();return}
- if(k==='KeyG'&&phase==='home'){if(!e.repeat){unlock();pickStory(true)}return}
  if(k==='KeyF'&&phase==='home'){if(!e.repeat){unlock();openModes(true)}return}
  if(practiceKey(e,k))return;
  if(k==='KeyR'&&phase==='home'||k==='Backspace'&&teamDraft){
@@ -146,9 +144,8 @@ window.addEventListener('keydown',e=>{
  else if(k==='KeyV')full();
  else if(k==='KeyC')mode();
  else if(phase==='select')selectInput(k);
- else if(k==='Escape'&&phase==='story')mode();
  else if(k==='Escape'||k==='KeyP')pause();
- else if(k==='KeyQ'&&!story&&(phase==='home'||phase==='result'||paused))enterSelect();
+ else if(k==='KeyQ'&&(phase==='home'||phase==='result'||paused))enterSelect();
  else if((k==='KeyL'||k==='Digit3')&&phase==='home')previewSpecial(Number(k==='Digit3'));
  else if(k==='Enter'||k==='Space')start();
  else if(!paused&&(phase==='intro'||phase==='play')){

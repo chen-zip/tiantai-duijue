@@ -24,7 +24,6 @@ function modeTab(random){
  $('modeHint').textContent=random?'点击赛制立即开战，再来一局重新抽取':'点击赛制进入选角，双方可选相同角色';
 }
 function refreshOpponent(){
- storyMenu();
  const online=localSide()===0;
  $('pickOpponent').disabled=online;
  $('pickOpponent').textContent=online?'联机对战 · 房主选模式':bot?'电脑陪练  ⇄':'同机双人  ⇄';
@@ -43,8 +42,6 @@ function chooseFormat(team){
  if(randomTab)randomDuel(team);else enterSelect(team);
 }
 function initModes(){
- $('photoNew').onclick=()=>pickStory();
- $('photoResume').onclick=()=>pickStory(true);
  $('freePick').onclick=()=>modeTab(false);
  $('randomPick').onclick=()=>modeTab(true);
  $('pickOpponent').onclick=()=>{mode();refreshOpponent()};

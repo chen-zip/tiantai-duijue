@@ -266,15 +266,7 @@ function onMessage(d) {
     case 'peer':
       peerIn = d.state === 'joined'; window.NETPEER = peerIn;
       if (peerIn) {
-        if (role === 'host') {
-          bot = !!story;
-          if(storyDraft)storyDraft.coop=true;
-          // 中途接入单人闯关时沿用已选主角，不把关主误当成队友。
-          if(story&&!story.coop){
-            story.coop=true;story.heroes[1]=story.heroes[0];story.skins[1]=story.skins[0];
-          }
-          ready.fill(false); sync();
-        }
+        if (role === 'host') { bot = false; ready.fill(false); sync(); }
         setState(role === 'host' ? '对手已加入 ✔' : '已连接房主 ✔');
         toast(role === 'host' ? '对手已加入，可以开始对战' : '已连接房主');
         if (role === 'host') sendMatchIfPlaying();
@@ -282,13 +274,7 @@ function onMessage(d) {
         setState('对手已离开');
         for (const k of window.NETKEYS) { held.delete(k); pressed.delete(k); }
         window.NETKEYS.clear();
-        if (role === 'host') {
-          bot = true;
-          if(storyDraft){
-            storyDraft.coop=false;draft[1]=chapters[storyDraft.index].enemy;ready.fill(false);
-          }
-          sync();toast(story?'队友已离开，房主接手闯关':'对手已离开，已切换为电脑陪练', true);
-        }
+        if (role === 'host') { bot = true; sync(); toast('对手已离开，已切换为电脑陪练', true); }
         else toast('房主已离开房间', true);
       }
       break;
@@ -327,7 +313,7 @@ function onMessage(d) {
       break;
     }
     case 's':
-      if (remote()) { window.NETLAST = d.d; if (role==='viewer'||story) bot=!!d.d.bot; }
+      if (remote()) { window.NETLAST = d.d; if (role==='viewer') bot=!!d.d.bot; }
       break;
     case 'm':
       if (remote()) applyMatch(d.d);
@@ -352,7 +338,6 @@ function onMessage(d) {
       for (const i of [0, 1]) if (draft[i] !== d.d.p[i]) lastPick[i] = tick;
       draftSkin.splice(0, 2, ...(d.d.skins || [0, 0]));
       if (role==='viewer') bot=!!d.d.bot;
-      storyDraft = d.d.storyDraft||null;
       draft = d.d.p.slice();
       ready = d.d.r.slice();
       teamDraft = d.d.team ? d.d.team.map(t => t.slice()) : null;
@@ -362,7 +347,7 @@ function onMessage(d) {
       break;
     case 'selend':
       if (!remote() || phase !== 'select') break;
-      storyDraft = null;teamDraft = null;
+      teamDraft = null;
       window.NETLAST = d.d || null;
       if (window.NETLAST) netApply(window.NETLAST);
       else _setup(true);
@@ -400,7 +385,7 @@ setInterval(() => {
   if (typeof phase === 'undefined') return;
   if (phase === 'select') {
     if (!selSent) { panel.classList.remove('show'); hint.classList.remove('show'); }
-    raw({ t: 'sel', d: { bot, storyDraft, p: draft.slice(), skins: draftSkin.slice(), r: ready.slice(), team: teamDraft ? teamDraft.map(t => t.slice()) : null } });
+    raw({ t: 'sel', d: { bot, p: draft.slice(), skins: draftSkin.slice(), r: ready.slice(), team: teamDraft ? teamDraft.map(t => t.slice()) : null } });
     selSent = true;
   } else if (selSent) {
     selSent = false;
@@ -421,7 +406,7 @@ function startSnapLoop() {
 
 /* ── 房主：开局通知（客机据此建角色）── */
 function matchPayload() {
-  return { bot, story, random: randomMatch, picks: picks.slice(), skins: baoSkin.slice(), names: names.slice(), score: score.slice(), round: round, relay: relay ? { teams: relay.teams.map(t => t.slice()) } : null };
+  return { bot, random: randomMatch, picks: picks.slice(), skins: baoSkin.slice(), names: names.slice(), score: score.slice(), round: round, relay: relay ? { teams: relay.teams.map(t => t.slice()) } : null };
 }
 function sendMatchIfPlaying() {
   if (role !== 'host') return;
@@ -449,8 +434,7 @@ function applyMatch(d) {
   baoSkin.splice(0, 2, ...(d.skins || [0, 0]));
   randomMatch = !!d.random; picks = d.picks.slice();
   names = (d.names || picks.map(n => roster[n].name)).slice();
-  story=d.story||null;storyDraft=null;
-  bot = (role==='viewer'||!!story) && !!d.bot;
+  bot = role==='viewer' && !!d.bot;
   // 车轮战的队伍随开局一起下发，客机只负责画阵容和战报。
   relay = d.relay ? { teams: d.relay.teams.map(t => t.slice()), survivor: null } : null;
   teamDraft = null;

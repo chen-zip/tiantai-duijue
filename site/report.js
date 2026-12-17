@@ -79,8 +79,8 @@ function drawReport(){
  ctx.save();
  ctx.drawImage(sprites[2],0,-95,W,810);
  rect(0,0,W,H,'#0d0924ed');
- text(story?stageLabel()+'  /  '+chapters[story.index].title:(relay?'3V3 车轮战':'对战结算')+'   /   '+round+' 回合',720,32,22,'#d2c5eb',0,'center',1);
- text(story?(win===0?'过关！':win<0?'平局':'挑战失败'):win<0?'平局':playerTag(win)+' 获胜',720,91,58,gold,6,'center',2);
+ text((relay?'3V3 车轮战':'对战结算')+'   /   '+round+' 回合',720,32,22,'#d2c5eb',0,'center',1);
+ text(win<0?'平局':playerTag(win)+' 获胜',720,91,58,gold,6,'center',2);
  text(score.join('  :  '),720,149,31,paper,2,'center',1);
  for(const i of [0,1]){
   const x=i?1132:308,c=colors[i],left=x-260;

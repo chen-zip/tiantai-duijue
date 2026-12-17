@@ -33,7 +33,7 @@ const roster=[
 ];
 let picks=[0,2],names=[];
 const colors=['#4ee9ff','#ff8545'],dark=['#105bd5','#da341f'];
-const playerTag=i=>i&&bot?'CPU':(!i&&story?storyTurn()+1:i+1)+'P';
+const playerTag=i=>i&&bot?'CPU':(i+1)+'P';
 const keys=[['KeyA','KeyD','KeyW','KeyS','KeyJ','KeyK','KeyL'],['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Digit1','Digit2','Digit3']];
 const held=new Set(),pressed=new Set();
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), sign=Math.sign;

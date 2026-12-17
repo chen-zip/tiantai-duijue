@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const noop=()=>{};
-const element={lastChild:{},setAttribute:noop,style:{},classList:{toggle:noop},getContext:()=>({}),append:noop,
+const element={style:{},classList:{toggle:noop},getContext:()=>({}),append:noop,
  querySelector:()=>element,querySelectorAll:()=>[],addEventListener:noop,blur:noop};
 const document={...element,createElement:()=>({...element}),getElementById:()=>element,
  fonts:{load:()=>new Promise(()=>{})}};
@@ -355,31 +355,6 @@ function checks(){
  endDuel(70,0);assert.deepEqual(picks,[order[0][0],order[1][1]]);
  assert.deepEqual(relay.teams,order);assert.equal(players[0].hp,70);
  setup(true);assert.ok(!randomMatch&&!relay);
- // 剧情使用独立进度，第二名玩家通过原有 2P 键位操作左侧角色。
- const saves=new Map();
- globalThis.localStorage={getItem:k=>saves.get(k),setItem:(k,v)=>saves.set(k,v)};
- const savedDifficulty=difficulty;loaded=true;bot=true;pickStory();
- pick(1,0);assert.equal(draft[1],chapters[0].enemy);
- pick(0,2);launchMatch();assert.equal(phase,'story');
- run(240);assert.equal(clock,60);stageAction();endDuel(0,20);
- assert.equal(unlockedStage(),0);stageAction();assert.equal(story.index,0);
- stageAction();endDuel(0,0);stageAction();assert.equal(story.index,0);
- stageAction();endDuel(100,0);assert.equal(unlockedStage(),1);
- setup(true);bot=false;pickStory(true);pick(0,0);pick(1,2);launchMatch();
- assert.equal(storyTurn(),1);assert.equal(picks[0],2);
- stageAction();run(205);pressKey('KeyJ');run(1);assert.equal(players[0].action,null);
- pressKey('Digit1');run(1);assert.equal(players[0].action,'punch');
- window.NETROLE='host';window.NETPEER=false;assert.equal(storyTurn(),0);
- window.NETPEER=true;assert.equal(storyTurn(),1);window.NETROLE=null;window.NETPEER=false;
- for(let i=1;i<chapters.length;i++){
-  assert.equal(story.index,i);assert.equal(picks[1],chapters[i].enemy);
-  assert.equal(storyTurn(),i%2);assert.equal(picks[0],i%2?2:0);
-  if(phase==='story')stageAction();
-  endDuel(100,0);assert.equal(phase,'result');stageAction();
- }
- assert.equal(unlockedStage(),chapters.length);assert.ok(story.ending);
- stageAction();assert.equal(phase,'home');assert.equal(bot,false);
- assert.equal(difficulty,savedDifficulty);assert.equal(story,null);
- console.log('Combat, training, reports, random duels, relay and story progression passed.');
+ console.log('Combat, training, match reports, titles, random duels and 3v3 relay checks passed.');
 }
 vm.runInContext('('+checks.toString()+')()',context);

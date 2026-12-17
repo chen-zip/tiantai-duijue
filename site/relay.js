@@ -38,10 +38,6 @@ function prepareRelay(home,next){
  picks=relay.teams.map((team,i)=>team[next?score[1-i]:0]);
 }
 function closeDuel(){
- if(story){
-  if(win!==-1)score[win]++;
-  saveStage();return true;
- }
  if(!relay){
   if(win!==-1)score[win]++;
   return score.includes(2);

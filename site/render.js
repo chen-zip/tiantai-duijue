@@ -82,7 +82,7 @@ function person(p){
  }
  if(phase==='home'||phase==='intro'){
   const cx=p.x-p.face*91,cy=top-29+Math.round(4*Math.sin(tick*3+i));
-  text(playerTag(i),cx,cy,36,colors[i],8,'center',2);
+  text(i&&bot?'CPU':(i+1)+'P',cx,cy,36,colors[i],8,'center',2);
   poly([cx-10,cy+24,cx+10,cy+24,cx,cy+34],colors[i],6)
  }
  if(p.noteT>0&&phase==='play')text(p.note,p.x,Math.max(179,top-35),26,gold,6)
@@ -196,7 +196,7 @@ function timer(){
    }
   }
  }
- text(story?stageLabel():'ROUND '+round,720,129,26,gold,6,'center',1)
+ text('ROUND '+round,720,129,26,gold,6,'center',1)
 }
 function hud(p){
  const i=p.i,side=i?-1:1,edge=i?W:0,c=colors[i],d=dark[i],pos=x=>edge+side*x;
@@ -218,7 +218,7 @@ function hud(p){
   rect(166+j*28,123,25,10,'#493451');
   if(n>0){rect(166+j*28,123,25*n,10,p.power>=powerCap(p)&&tick%1<.4?'#fffde1':p.claude?'#ff6947':gold);rect(166+j*28,123,25*n,3,'#fff2b4')}
  }
- for(let j=0;j<(story?1:relay?teamSize:2);j++){
+ for(let j=0;j<(relay?teamSize:2);j++){
   let x=(relay?544:577)+j*33,y=51;
   poly([x-12,y,x,y-12,x+12,y,x,y+12],score[i]>j?gold:'#403452',7);
   poly([x-9,y,x,y-9,x+9,y,x,y+9],score[i]>j?gold:'#2e223e',2,score[i]>j?'#fff5a6':'#c4a4bc')
@@ -226,7 +226,7 @@ function hud(p){
  ctx.restore();
  portrait(p.role,i,pos(53)-(i?98:0),41,98,!!(p.bear||p.ride));
  const sideAlign=i?'right':'left',cpu=bot&&i;
- text(playerTag(i),pos(178),52,33,c,7,sideAlign,2);
+ text(cpu?'CPU':(i+1)+'P',pos(178),52,33,c,7,sideAlign,2);
  text(names[i],pos(cpu?248:232),49,names[i].length>4?31:40,paper,7,sideAlign,1.2);
  text(Math.ceil(p.hp)+' / '+MAX_HP,pos(174),93,19,'#ffffff',4,sideAlign,1);
  if(phase!=='home')drawGuard(p,pos);
@@ -274,16 +274,14 @@ function vs(){
 function controls(){
  rect(0,732,W,78,'#0e0a20ee');rect(0,732,W,2,'#75608995');
  for(let i=0;i<2;i++){
-  if(story&&i){text(chapters[story.index].title+'  /  '+levels[chapters[story.index].level],1120,772,26,gold,0);continue}
-  const layout=story?storyTurn():i;
   let x=i?845:36,c=colors[i];
-  text(playerTag(i),x+20,772,28,c,0,'center',1);
+  text(i&&bot?'CPU':(i+1)+'P',x+20,772,28,c,0,'center',1);
   x+=56;
   const groups=[['AD','左右','移动'],['W','上','跳'],['S','下','防'],['J','1','拳'],['K','2','腿'],['L','3','必杀']];
   let idx=0;
   for(const g of groups){
-   for(let key of g[layout]){
-    let down=held.has(keys[layout][idx++]);
+   for(let key of g[i]){
+    let down=held.has(keys[i][idx++]);
     cut(x,755,34,34,3,down?c:'#514466');cut(x,755,34,30,3,down?c:'#e9e5f4');
     const ar='左右上下'.indexOf(key);
     if(ar<0)text(key,x+17,770,23,ink,0,'center',1);
@@ -295,7 +293,6 @@ function controls(){
  }
 }
 function draw(){
- if(phase==='story'){drawChapter();return}
  if(phase==='select'){drawSelect();return}
  if(phase==='result'&&report){drawReport();return}
  ctx.save();
@@ -305,10 +302,6 @@ function draw(){
   ctx.scale(zoom,zoom);ctx.translate(-720,-405);
  }
  ctx.drawImage(sprites[2],-10,-6,1460,822);
- if(story){
-  const sky=['#ffce5421','#ffb45430','#ff854733','#df644147','#c03c575c','#7b38766b'][story.index];
-  rect(-10,-10,1460,740,grad(0,735,sky,'#fc91321a','#24133426'));
- }
  rect(-10,-10,1460,210,grad(0,200,'#110a32bd','#120b3022','#120b3000'));
  rect(-10,555,1460,270,grad(555,235,'#160d2d00','#160d2d44','#10071cf5'));
  for(let n=0;n<19;n++){
@@ -535,7 +528,7 @@ function draw(){
  players.forEach(hud);timer();
  if(relay)for(const i of [0,1])drawLineup(relay.teams[i],i,relay.teams[i].indexOf(picks[i]),false);
  if(phase==='home'&&!demo)vs();
- if(phase==='intro')text(counter>.64?(story?stageLabel():'ROUND '+round):'准备',720,401,83,paper,16,'center',4);
+ if(phase==='intro')text(counter>.64?'ROUND '+round:'准备',720,401,83,paper,16,'center',4);
  if(phase==='play'&&counter>0&&!players.some(p=>p.cast||p.dash))text('开战!',720,396,84,gold,16,'center',4);
  if(phase==='ko'||phase==='result'){
   let result=phase==='result';
