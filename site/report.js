@@ -3,7 +3,7 @@
 let report=null;
 function newRecord(){
  return {damage:0,hits:0,attempts:0,landed:0,maxCombo:0,maxChain:0,blocks:0,perfect:0,
-  breaks:0,specials:0,healed:0,bans:0,comeback:false,fullMeal:false};
+  breaks:0,specials:0,healed:0,bans:0,comeback:false,fullMeal:false,antiCorruption:false,infighting:false};
 }
 function resetReport(home,next){
  if(!next)report=home||training?null:[newRecord(),newRecord()];
@@ -40,8 +40,17 @@ function trackComeback(){
   if(p.hp>0&&p.hp<=20&&players[1-p.i].hp>=60)p.behind=true;
  }
 }
-function finishRecord(){
- if(report&&win>=0&&players[win].behind)report[win].comeback=true;
+function finishRecord(winner){
+ // 双倒可能让仍有替补的一方赢下整场，但并未单独击败对方。
+ if(!report||winner<0)return;
+ const r=report[winner];
+ if(players[winner].behind)r.comeback=true;
+ if(!relay&&!matchOver)return;
+ const team=relay?relay.teams[winner]:[players[winner].role];
+ const opponent=players[1-winner];
+ const hasPig=team.includes(8),hasLu=team.includes(1);
+ if(opponent.pig&&!hasPig)r.antiCorruption=true;
+ if((opponent.pig||opponent.lu)&&(hasPig||hasLu))r.infighting=true;
 }
 // 新增称号只需提供显示名和判定函数。并列时不颁发比较型称号。
 const titleRules=[
@@ -50,7 +59,9 @@ const titleRules=[
  ['连招大师',(r,o)=>r.maxCombo>=4&&r.maxCombo>o.maxCombo,'最高连击达到 4，且高于对方'],
  ['极限反杀',r=>r.comeback,'体力 ≤ 20、对方 ≥ 60 时逆转本回合'],
  ['封号管理员',r=>r.bans>=2,'Claude 整场成功封禁至少 2 次'],
- ['干饭之王',r=>r.fullMeal,'大肥鱼单回合实际回复 100 点体力']
+ ['干饭之王',r=>r.fullMeal,'大肥鱼单回合实际回复 100 点体力'],
+ ['反贪局长',r=>r.antiCorruption,'击败猪肠姜，己方队伍没有猪肠姜'],
+ ['黑吃黑',r=>r.infighting,'击败猪肠姜或鹿鸽，己方也有其中一人']
 ];
 function earnedTitles(i){
  return titleRules.filter(([,test])=>test(report[i],report[1-i],i)).map(([name])=>name);
@@ -84,9 +95,12 @@ function drawReport(){
   const awards=earnedTitles(i);
   if(!awards.length)text('本场未获得称号',x,215,20,'#9d91bc');
   awards.forEach((label,k)=>{
-   const w=Math.min(166,548/awards.length),n=x+(k-(awards.length-1)/2)*w;
-   cut(n-w/2+3,195,w-6,40,7,'#4c352d');
-   text(label,n,215,Math.min(22,(w-14)/label.length),gold,0,'center',1);
+   const split=awards.length>4,cols=split?Math.ceil(awards.length/2):awards.length;
+   const row=Math.floor(k/cols),count=Math.min(cols,awards.length-row*cols);
+   const w=Math.min(166,548/count),n=x+(k%cols-(count-1)/2)*w;
+   const y=split?198+row*34:215,h=split?30:40;
+   cut(n-w/2+3,y-h/2,w-6,h,7,'#4c352d');
+   text(label,n,y,Math.min(22,(w-14)/label.length),gold,0,'center',1);
   });
  }
  reportRows.forEach(([label,get],j)=>{

@@ -121,8 +121,9 @@ function update(dt){
  trackComeback();
  if(!a.hp||!b.hp||!clock){
   win=a.hp===b.hp?-1:a.hp>b.hp?0:1;
-  finishRecord();
+  const duelWinner=win;
   matchOver=closeDuel();
+  finishRecord(duelWinner);
   for(const p of players){p.shield=p.shieldTicks=0;p.dash=null;p.armor=p.rage=p.ride=0;p.pending=false;p.cry=-1}
   if(line?.id!=='rider')stopVoice();stopBgm();stopUlt();phase='ko';counter=2.4;shots=[];clearKeys();sound('ko')
  }

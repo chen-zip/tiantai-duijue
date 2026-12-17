@@ -185,6 +185,29 @@ function checks(){
  endDuel(100,0);endDuel(80,0);endDuel(70,0);
  assert.equal(phase,'result');assert.equal(win,0);assert.deepEqual(score,[3,0]);
  setup(true);assert.equal(relay,null);
+ // 单挑必须赢整场，车轮战只需赢对应出场轮。队伍计入替补。
+ const hasTitle=(side,title)=>earnedTitles(side).includes(title);
+ match(1,8);endDuel(70,0);
+ assert.ok(!hasTitle(0,'反贪局长')&&!hasTitle(0,'黑吃黑'));
+ endDuel(55,30);
+ assert.ok(hasTitle(0,'反贪局长')&&hasTitle(0,'黑吃黑'));
+ assert.ok(!hasTitle(1,'黑吃黑'));
+ const packet=JSON.parse(JSON.stringify(netSnap()));
+ setup();assert.ok(!hasTitle(0,'反贪局长'));netApply(packet,step);
+ assert.ok(hasTitle(0,'反贪局长')&&hasTitle(0,'黑吃黑'));
+ match(8,8);endDuel(0,50);endDuel(0,45);
+ assert.ok(hasTitle(1,'黑吃黑')&&!hasTitle(1,'反贪局长'));
+ relay={teams:[[0,2,8],[8,4,5]]};setup();
+ endDuel(100,0);assert.ok(hasTitle(0,'黑吃黑')&&!hasTitle(0,'反贪局长'));
+ endDuel(0,90);endDuel(0,70);endDuel(0,40);
+ assert.equal(win,1);assert.ok(hasTitle(0,'黑吃黑'));
+ relay={teams:[[0,2,3],[8,1,5]]};setup();
+ endDuel(100,0);assert.ok(hasTitle(0,'反贪局长')&&!hasTitle(0,'黑吃黑'));
+ setup();endDuel(0,0);assert.ok(!hasTitle(0,'反贪局长'));
+ endDuel(55,0);assert.ok(!hasTitle(0,'黑吃黑'));
+ relay={teams:[[0,2,8],[1,3,4]]};setup();
+ endDuel(100,0);assert.ok(hasTitle(0,'黑吃黑')&&!hasTitle(0,'反贪局长'));
+ setup(true);
  console.log('Combat, training, match reports, titles and 3v3 relay checks passed.');
 }
 vm.runInContext('('+checks.toString()+')()',context);
