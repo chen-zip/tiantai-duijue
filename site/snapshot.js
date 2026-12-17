@@ -33,7 +33,7 @@ function hitVisual([id,kind,x,y,d,amount,tint]){
   color,t:0,ttl:.58,d,amount});
 }
 function netSnap(){
- return {bot,t:Math.round(tick*1000),ph:phase,ck:Math.round(clock*1000),ct:Math.round(counter*1000),
+ return {bot,turn:story?storyTurn():undefined,t:Math.round(tick*1000),ph:phase,ck:Math.round(clock*1000),ct:Math.round(counter*1000),
   imp:recentHits.filter(e=>tick-e.t<.52).map(e=>e.hit),stop:freeze>0,
   report:phase==='result'?report:undefined,
   sc:score,rd:round,wn:win,paused,voice:line?[line.id,Math.round(line.start*1000)]:null,bgm:bgmId,ult:ultId,hb:hbId,rv:round>0,sk:Math.round(shake*100),
@@ -53,6 +53,7 @@ function netSnap(){
 }
 function netApply(o,dt){
  if(!o||!o.p)return false;
+ if(story)story.remoteTurn=o.turn;
  phase=o.ph;if(phase==='result')report=o.report||null;
  clock=o.ck/1000;counter=o.ct/1000;
  if(o.sc)score=o.sc.slice();if(o.rd)round=o.rd;if(o.wn!==undefined)win=o.wn;

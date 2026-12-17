@@ -1,6 +1,7 @@
 'use strict';
 let demo=null,matchOver=false;
 function setup(home=false,next=false){
+ if(home)leaveStory();
  if(home||window.NETROLE)training=false;
  if(home||training)randomMatch=false;
  matchOver=false;
@@ -8,20 +9,21 @@ function setup(home=false,next=false){
  resetReport(home,next);
  demo=null;remotePause=false;remoteVoice=null;
  stopVoice();stopBgm();stopUlt();stopHarryBgm();zhuSeq=null;names=picks.map(n=>roster[n].name);if(!next){round=1;score=[0,0]}
- players=[fighter(0),fighter(1)];clock=60;phase=home?'home':'intro';counter=1.65;paused=false;win=-1;
+ players=[fighter(0),fighter(1)];clock=60;phase=home?'home':story?'story':'intro';counter=1.65;paused=false;win=-1;
  if(next)restoreSurvivor();
  if(home)for(const p of players)if(p.lu)p.x=p.i?1066:374;
  freeze=shake=0;recentHits=[];remoteSeq=0;shots=[];rockets=[];fx=[];clearKeys();
  resetCpu();
  if(training)resetPractice(next);
- if(!home){sound('ready');if(!next&&players.some(p=>p.lu))say('join')}
+ if(!home&&!story){sound('ready');if(!next&&players.some(p=>p.lu))say('join')}
 }
 // 同一网络包或命中停顿里可能收到多次点按，拳脚按顺序缓冲。
 function pressKey(code){
- const p=players.find(q=>keys[q.i][4]===code||keys[q.i][5]===code);
+ if(story&&!fightKeys(0).includes(code))return;
+ const p=players.find(q=>fightKeys(q.i)[4]===code||fightKeys(q.i)[5]===code);
  if(!p){pressed.add(code);return}
  if(p.inputs.length<3&&!p.cuffed&&!p.broken&&!p.dash&&!p.pin&&!players.some(q=>q.cast))
-  p.inputs.push(keys[p.i][4]===code?'punch':'kick');
+  p.inputs.push(fightKeys(p.i)[4]===code?'punch':'kick');
 }
 function clearKeys(){
  held.clear();pressed.clear();
@@ -65,8 +67,9 @@ function update(dt){
   }else if(!NETLAST?.stop)advanceFx(dt);
   return;
  }
+ if(phase==='story')return;
  for(const p of players){
-  if(phase==='play'&&pressed.delete(keys[p.i][6])&&(!bot||!p.i))requestSpecial(p);
+  if(phase==='play'&&pressed.delete(fightKeys(p.i)[6])&&(!bot||!p.i))requestSpecial(p);
   if(p.cry>=0&&(p.cry+=dt)>=((p.yaru||p.harry||p.qin||p.pig)?1.9:shoutLength))p.cry=-1;
  }
  const casts=players.filter(p=>p.cast>0);

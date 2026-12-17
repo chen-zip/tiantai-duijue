@@ -15,7 +15,7 @@ function resetCpu(){
 function planOpponent(dt){
  if(players[1].ban||players[1].stamp){aiTap=[];aiKeys=[];return}
  if(training&&practice.mode!=='cpu'){planDrill(dt);return}
- const level=training?practice.level:difficulty;
+ const level=story?chapters[story.index].level:training?practice.level:difficulty;
  if(!level){botPlan(dt);return}
  planDuel(dt,level);
 }

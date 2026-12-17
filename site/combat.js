@@ -51,8 +51,8 @@ function changePower(p,by){
 function advance(p,o,dt){
  guardStep(p,dt);
  const cpu=bot&&p.i===1;
- const down=k=>cpu?aiKeys.includes(k):held.has(keys[p.i][k]);
- const tap=k=>cpu?aiTap.includes(k):pressed.has(keys[p.i][k]);
+ const down=k=>cpu?aiKeys.includes(k):held.has(fightKeys(p.i)[k]);
+ const tap=k=>cpu?aiTap.includes(k):pressed.has(fightKeys(p.i)[k]);
  const direction=Number(down(1))-Number(down(0));
  for(const k of ['stun','block','flash','life','land','protect','riposte','link','noteT','freeze','slow'])p[k]=Math.max(0,p[k]-dt);
  p.trail=Math.max(p.hp,p.trail-MAX_HP*.20*dt);

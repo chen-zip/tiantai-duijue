@@ -2,7 +2,7 @@
 let draft=picks.slice(),ready=[false,false],lastPick=[0,0],beforeSelect;
 // 只有在线房间限制选角归属。同机时仍可分别控制两栏。
 const localSide=()=>window.NETROLE==='guest'?1:window.NETROLE==='host'&&window.NETPEER?0:-1;
-const ownsSide=i=>window.NETROLE!=='viewer'&&(localSide()<0||localSide()===i);
+const ownsSide=i=>window.NETROLE!=='viewer'&&!(i&&storyDraft&&!storyDraft.coop)&&(localSide()<0||localSide()===i);
 const slotX=(side,index)=>8+side*874+(index%6)*92;
 const slotY=index=>index<6?539:631;
 const tips=[
@@ -31,7 +31,7 @@ function portrait(role,side,x,y,size,bear=false,owner=side){
  ctx.restore();
 }
 function enterSelect(team=!!relay){
- if(phase==='select')return;
+ if(phase==='select'||story)return;
  if(phase==='home'&&!paused)setup(true);
  teamDraft=team&&window.NETROLE!=='guest'?[[],[]]:null;
  beforeSelect={bot,phase,paused,tick,line,training};
@@ -40,15 +40,18 @@ function enterSelect(team=!!relay){
  clearKeys();stopVoice();paused=false;phase='select';sound('ui');sync();
 }
 function exitSelect(){
+ storyDraft=null;
  teamDraft=null;
  stopVoice();({bot,phase,paused,tick,line,training}=beforeSelect);sync();
 }
 function launchMatch(){
+ if(storyDraft){launchStory();return}
  if(teamDraft){confirmPair();return}
  if(phase==='select'){randomMatch=false;picks=draft.slice();baoSkin.splice(0,2,...draftSkin);clearBaoKeys()}
  beat=0;setup();sync();
 }
 function pick(side,index){
+ if(side&&storyDraft&&!storyDraft.coop)return;
  if(phase!=='select')return;
  stopVoice();
  baoFocus=side;
@@ -57,8 +60,9 @@ function pick(side,index){
  sound('ui');syncSelect();
 }
 function confirmPick(side){
+ if(side&&storyDraft&&!storyDraft.coop)return;
  if(phase!=='select')return;
- if(bot&&!side){launchMatch();return}
+ if(bot&&!side&&!storyDraft?.coop){launchMatch();return}
  ready[side]=!ready[side];sound(ready[side]?'full':'ui');
  if(ready.every(Boolean))launchMatch();else syncSelect();
 }
@@ -116,9 +120,9 @@ function initSelect(){
 function syncSelect(){
  const side=localSide();
  $('undoPair').hidden=!teamDraft?.[0].length||window.NETROLE==='guest';
- $('changeMode').hidden=side>=0||training;
+ $('changeMode').hidden=side>=0||training||!!storyDraft;
  $('exitSelect').hidden=side===1;
- $('start').querySelector('b').textContent=teamDraft&&side<0?(teamDraft[0].length===2?'开战':'确认顺序'):training?'开始训练':side<0?'开始对战':ready[side]?'取消准备':'确认角色';
+ $('start').querySelector('b').textContent=storyDraft&&side<0?'进入剧情':teamDraft&&side<0?(teamDraft[0].length===2?'开战':'确认顺序'):training?'开始训练':side<0?'开始对战':ready[side]?'取消准备':'确认角色';
  $('start').querySelector('span').textContent=side===1?'1':'ENTER';
  document.querySelectorAll('#instructions .hints').forEach((row,i)=>{
   for(const btn of row.querySelectorAll('button'))btn.disabled=!ownsSide(i)
@@ -222,7 +226,8 @@ function drawSelect(){
  ctx.save();ctx.beginPath();ctx.rect(0,100,W,345);ctx.clip();
  for(let i=0;i<2;i++)drawSide(i);
  ctx.restore();
- ctx.save();ctx.translate(720,275);ctx.scale(1.12,1.12);ctx.translate(-720,-459);vs();ctx.restore();
+ if(storyDraft?.coop)text('接力',720,278,58,gold,10,'center',3);
+ else{ctx.save();ctx.translate(720,275);ctx.scale(1.12,1.12);ctx.translate(-720,-459);vs();ctx.restore()}
  rect(0,0,W,100,grad(0,100,'#31244a','#1a1230','#0e0a22'));
  rect(0,97,W,6,ink);rect(0,97,720,3,colors[0]);rect(720,97,720,3,colors[1]);
  poly([440,0,1000,0,920,114,520,114],'#140e2a',5);
@@ -234,7 +239,7 @@ function drawSelect(){
   }
   ctx.restore();
  }
- text(teamDraft?'3V3 车轮战':'角色选择',720,52,teamDraft?45:61,grad(20,64,'#ffffff','#fff8ce','#ffd65a'),9,'center',2);
+ text(storyDraft?(storyDraft.coop?'双人接力':'选择主角'):teamDraft?'3V3 车轮战':'角色选择',720,52,teamDraft||storyDraft?45:61,grad(20,64,'#ffffff','#fff8ce','#ffd65a'),9,'center',2);
  rect(0,443,W,4,'#070520');rect(0,443,532,3,colors[0]);rect(908,443,532,3,colors[1]);
  for(let i=0;i<2;i++){
   const cx=i?1164:276;
@@ -243,13 +248,13 @@ function drawSelect(){
  const me=localSide();
  const status=window.NETROLE==='viewer'?'观战 · 等待双方选角':me>=0?(ready[me]?'等待对手确认':ready[1-me]?'对手已就绪':'选择你的角色'):
   training?'选择角色和陪练':bot?'电脑 · '+levels[difficulty]:ready[0]?'等待 2P 确认':ready[1]?'等待 1P 确认':'双方选择角色';
- text(teamDraft?'第 '+(teamDraft[0].length+1)+' 位出场':status,720,505,26,paper,5,'center',1);
+ text(storyDraft?(storyDraft.coop?'两位主角轮流出战':'右侧为本关对手'):teamDraft?'第 '+(teamDraft[0].length+1)+' 位出场':status,720,505,26,paper,5,'center',1);
  for(const i of [0,1]){
   const x=i?793:647,on=ready[i];
   cut(x-63,534,126,36,5,on?colors[i]:'#302543');
-  text(playerTag(i)+(on?' 就绪':bot&&i?' 陪练':' 选角'),x,552,20,on?ink:colors[i],0,'center',.7);
+  text(playerTag(i)+(on?' 就绪':bot&&i?storyDraft?' 守关':' 陪练':' 选角'),x,552,20,on?ink:colors[i],0,'center',.7);
  }
- if(!teamDraft?.[0].length)text(teamDraft?'按出场顺序选满三人':training?'训练中按 T 设置陪练':bot&&me<0?'N 切换难度':'奶龙、Claude 可多次必杀',720,689,20,'#c5bce0',3);
+ if(!teamDraft?.[0].length)text(storyDraft?'第 '+(storyDraft.index+1)+' 关 · '+chapters[storyDraft.index].title:teamDraft?'按出场顺序选满三人':training?'训练中按 T 设置陪练':bot&&me<0?'N 切换难度':'奶龙、Claude 可多次必杀',720,689,20,'#c5bce0',3);
  rect(0,728,W,82,'#0c081e');rect(0,728,W,3,'#453759');
  ctx.restore();
 }

@@ -124,6 +124,14 @@ main.finished #mode{left:64%;top:81%;width:16%;height:6%}
 .duelArt i{font-size:2.6cqw;color:#ffe961;background:#17102f;padding:.4cqw .85cqw;transform:skew(-9deg);text-shadow:.15cqw .15cqw #ab4238}
 .lottery .duelArt{background:repeating-linear-gradient(-60deg,#ffffff08 0 .22cqw,transparent .22cqw 1.2cqw),linear-gradient(112deg,#206b92,#362359 49%,#ffdb70 49.3% 50.4%,#4a1841 50.7%,#b7324d)}
 .lottery #randomPick:before{content:"⚄";font:2.15cqw/1 sans-serif;margin-right:.55cqw}
+#photoStrip{display:flex;align-items:center;gap:1cqw;margin:0 0 1.1cqw;padding:.85cqw 1cqw;background:linear-gradient(110deg,#402049,#241733);border:.13cqw solid #af7297}
+#photoStrip strong{color:#ffe1a1;font-size:1.5cqw}
+#photoStrip small{display:block;font-size:1.13cqw;color:#e0bcd7;margin-top:.26cqw}
+#photoStrip button{font-size:1.34cqw;padding:.62cqw .82cqw;border:.12cqw solid #c089a8;background:#271a38}
+#photoStrip #photoResume{background:#73324c}
+#photoStrip div{flex:1}
+.campaign .matchRule,.storyRule{display:none}
+.campaign .storyRule{display:inline}
 </style>
 <link rel="stylesheet" href="practice.css">
 <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
@@ -140,6 +148,8 @@ main.finished #mode{left:64%;top:81%;width:16%;height:6%}
    <button id="singleDuel"><span class="duelArt"><b>1</b><i>VS</i><b>1</b></span><strong>单角色</strong><small id="singleRule"></small></button>
    <button id="relayDuel"><span class="duelArt"><b>3</b><i>VS</i><b>3</b></span><strong>车轮战</strong><small id="relayRule"></small></button>
   </div>
+  <div id="photoStrip"><div><strong>剧情闯关 · 最后一张毕业照</strong><small id="photoTeam"></small></div>
+   <button id="photoNew">开始闯关</button><button id="photoResume" hidden>继续</button></div>
   <footer><span id="modeHint"></span><span>← → 切换　1 / 3 选择</span></footer>
  </div>
 </dialog>
@@ -171,7 +181,7 @@ main.finished #mode{left:64%;top:81%;width:16%;height:6%}
 <table><tr><th>角色</th><th>移动</th><th>跳跃</th><th>防御</th><th>拳</th><th>腿</th><th>必杀</th></tr>
 <tr><td id="leftName">鹿鸽</td><td>A D</td><td>W</td><td>S</td><td>J</td><td>K</td><td>L</td></tr>
 <tr><td id="rightName">奶龙</td><td>← →</td><td>↑</td><td>↓</td><td>1</td><td>2</td><td>3</td></tr></table>
-<p><span class="relayRule"><em>车轮战</em>　60 秒一轮，胜者保留体力与能量。平局双方换人。</span><span class="matchRule"><em>先胜两局</em>　每人 200 体力，每局 60 秒，超时体力多者胜。</span>
+<p><span class="storyRule">剧情闯关每关 60 秒，一局定胜负。双人按关轮换，主角始终在左侧。</span><span class="relayRule"><em>车轮战</em>　60 秒一轮，胜者保留体力与能量。平局双方换人。</span><span class="matchRule"><em>先胜两局</em>　每人 200 体力，每局 60 秒，超时体力多者胜。</span>
 <span class="trainingRule"><em>训练</em>　按 T 配置陪练、生命和能量，按 R 重置站位。</span><br>
 <em>连招</em>　命中后按 JJJ 重拳收尾，JK 快踢，JJK 挑飞。<br>
 <em>追击</em>　挑飞后按 W 再按 K。2P 用 112 → ↑ → 2。<br>
@@ -229,6 +239,7 @@ main.finished #mode{left:64%;top:81%;width:16%;height:6%}
 <script src="effects.js"></script>
 <script src="sound.js"></script>
 <script src="selection.js"></script>
+<script src="story.js"></script>
 <script src="modes.js"></script>
 <script src="main.js"></script>
 <script src="net.js"></script>
