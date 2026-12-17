@@ -16,7 +16,7 @@ function resetPractice(keepBest=false){
  const best=keepBest?stats?.best:0,max=keepBest?stats?.max:0;
  stats={last:0,total:0,hits:0,best:best||0,max:max||0,keys:[],lastMove:'待机',quiet:0,
   recovery:false,drill:0};
- if(practice.energy)for(const p of players)p.power=100;
+ if(practice.energy)for(const p of players)p.power=powerCap(p);
 }
 function practiceDamage(target,damage,guarded){
  stats.quiet=0;
@@ -31,7 +31,7 @@ function practiceDamage(target,damage,guarded){
 }
 function practiceStep(dt){
  stats.quiet+=dt;
- if(practice.energy)for(const p of players)p.power=100;
+ if(practice.energy)for(const p of players)p.power=powerCap(p);
  if(practice.heal&&stats.quiet>=1.5)for(const p of players)if(p.hp>0)p.hp=MAX_HP;
  if(practice.mode==='recover'&&stats.quiet>1.6)stats.recovery=false;
 }
@@ -89,7 +89,7 @@ function togglePanel(reset=false){
   updatePanel();$('dummyMode').focus();
  }else{
   document.activeElement?.blur();resetCpu();
-  if(practice.energy)for(const p of players)p.power=100;
+  if(practice.energy)for(const p of players)p.power=powerCap(p);
   if(practice.repeatSpecial)for(const p of players){
    p.specialSpent=false;
    if(!p.arr)p.cuffed=false;
@@ -167,7 +167,7 @@ function drawTrainingBoxes(){
   const a=moveFor(p);
   if(a&&a.reach&&p.action!=='bolt'&&p.age>=a.wind&&p.age<=a.end)
    box(p.x-18*p.face,y-a.level-4,p.face*(reachFor(p,p.action)+18),8,red);
-  if(p.yaru&&(p.cast||p.yaruGlow>0))box(p.x-YARU.radius,ground-330,YARU.radius*2,330,yellow);
+  if(p.stamp)box(p.x-REVIEW.radius,ground-330,REVIEW.radius*2,330,yellow);
   if(p.dome)box(p.x-DOME.radius,y-360,DOME.radius*2,420,yellow);
   if(p.dash&&!p.dash.hit)box(p.dash.prev-p.dash.d*MOTOR.rear,ground-MOTOR.hitHeight,
    p.x-p.dash.prev+p.dash.d*(MOTOR.front+MOTOR.rear),MOTOR.hitHeight,yellow);
@@ -188,10 +188,10 @@ function drawPractice(){
  const dim='#c4b6e3',cyan='#75f2de';
  const fmt=n=>String(Math.round(n*100)/100);
  const route=a.action&&({JJ:'勾拳',JK:'快踢',JJJ:'重拳',JJK:'挑飞',counter:'防反'})[a.route];
- const move=a.dash?'冲撞':a.cast?roster[a.role].skill:a.bao&&a.action==='wave'?'星链脉冲':route||moveLabel[a.action];
+ const move=a.dash?'冲撞':a.cast||a.stamp||a.feast>RICE.duration-35&&!a.action?roster[a.role].skill:a.bao&&a.action==='wave'?'星链脉冲':route||moveLabel[a.action];
  if(move)stats.lastMove=move;
- const action=b.broken?'破防':b.freeze?'硬控':b.pin?'束缚':b.stun?'受击':b.guard?'防御':b.action?'出招':b.y?'腾空':'自由';
- const timeLeft=Math.max(b.stun,b.block,b.freeze,b.pin,b.broken);
+ const action=b.ban?'封禁':b.stamp?'审核中':b.broken?'破防':b.freeze?'硬控':b.pin?'束缚':b.stun?'受击':b.guard?'防御':b.action?'出招':b.y?'腾空':'自由';
+ const timeLeft=Math.max(b.stun,b.block,b.freeze,b.pin,b.broken,b.ban*step);
  const mode=$('dummyMode').selectedOptions[0].textContent;
  rect(0,731,W,79,'#0c081ef7');rect(0,730,W,3,'#756089');
  if(practice.stats){
