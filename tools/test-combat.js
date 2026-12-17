@@ -48,11 +48,42 @@ function checks(){
  [a,b]=match(8,2);b.x=a.x+151;
  strike(b,a,'punch',-1);barsStep(a,step);
  assert.equal(b.combo+a.combo,0);
- const labels=[],drawText=text,drawRect=rect,drawCut=cut;
- text=s=>labels.push(s);rect=cut=()=>{};
- b.freeze=3;yaruStatus(b);b.freeze=0;b.slow=4.25;yaruStatus(b);
- assert.ok(labels.includes('3.0 秒')&&labels.includes('4.3 秒'));
- text=drawText;rect=drawRect;cut=drawCut;
+ // 三好东在实际开大时锁定血差。斩杀仅在此刻判定。
+ const activate=(hp,enemy,role=2)=>{
+  const [p,o]=match(4,role);p.hp=hp;o.hp=enemy;startSpecial(p);return [p,o];
+ };
+ assert.equal(activate(120,100)[0].form,'light');
+ assert.equal(activate(119.75,100)[0].form,'human');
+ assert.equal(activate(80.25,100)[0].form,'human');
+ assert.equal(activate(80,100)[0].form,'dark');
+ [a,b]=activate(80,49);assert.equal(b.hp,0);assert.equal(report[0].damage,49);
+ run(YARU.cut);assert.equal(phase,'ko');assert.equal(win,0);
+ [a,b]=activate(70,50);run(YARU.cut);
+ assert.equal(b.hp,50);assert.equal(reachFor(a,'kick'),moves.kick.reach+30);
+ assert.equal(reachFor(a,'punch'),moves.punch.reach+30);
+ strike(a,b,'punch',1);assert.equal(b.hp,43);assert.ok(!b.freeze&&!b.slow);
+ [a,b]=match(4,1);b.hp=19;beginBear(b);startSpecial(a);run(YARU.cut);
+ assert.equal(b.hp,19);takeDamage(b,90);assert.equal(b.hp,1);
+ b.bear=0;run(1);assert.equal(b.hp,1);
+ [a,b]=match(4,1);b.hp=30;a.power=b.power=100;
+ requestSpecial(a);requestSpecial(b);run(2+LU.cut+YARU.cut);
+ assert.ok(b.bear>0&&b.hp===30&&a.form==='light');
+ [a,b]=activate(40,100);run(YARU.cut);
+ assert.equal(takeDamage(b,10),30);assert.equal(takeDamage(a,10),15);
+ assert.equal(takeDamage(a,99),24);assert.equal(a.hp,1);assert.ok(!a.revive);
+ takeDamage(a,1);assert.equal(a.hp,0);
+ [a,b]=match(4,4);a.hp=100;b.hp=40;a.power=b.power=100;
+ requestSpecial(a);requestSpecial(b);run(1+YARU.cut);
+ assert.equal(b.hp,1);assert.ok(!b.revive);assert.equal(a.form,'light');
+ [a,b]=activate(110,100);run(YARU.cut);
+ run(1199);assert.equal(a.shield,0);run(1);assert.equal(a.shield,30);
+ takeDamage(a,12);assert.equal(a.hp,110);assert.equal(a.shield,18);
+ run(1200);assert.equal(a.shield,30);
+ const formPacket=JSON.parse(JSON.stringify(netSnap()));
+ a.form=null;a.shield=0;netApply(formPacket,step);
+ assert.equal(a.form,'human');assert.equal(a.shieldClock,1200);assert.equal(a.shield,30);
+ assert.equal(takeDamage(a,40),10);assert.equal(a.hp,100);
+ assert.ok(!voiceFiles.yaru);
 
  [a,b]=match();b.guard=true;b.guardTime=.02;
  strike(a,b,'kick',1);assert.equal(b.guardHP,100);assert.equal(b.hp,MAX_HP);
@@ -207,6 +238,16 @@ function checks(){
  endDuel(55,0);assert.ok(!hasTitle(0,'黑吃黑'));
  relay={teams:[[0,2,8],[1,3,4]]};setup();
  endDuel(100,0);assert.ok(hasTitle(0,'黑吃黑')&&!hasTitle(0,'反贪局长'));
+ setup(true);
+ // 假牙按整场实际胜局数统计，双倒导致的记分不算胜局。
+ match();report[1].damage=199.75;endDuel(50,0);endDuel(20,0);
+ assert.ok(hasTitle(1,'假牙'));assert.ok(!hasTitle(0,'假牙'));
+ report[1].damage=200;assert.ok(!hasTitle(1,'假牙'));
+ match();endDuel(10,0);endDuel(0,20);endDuel(0,30);assert.ok(!hasTitle(0,'假牙'));
+ relay={teams:[[4,1,2],[0,3,5]]};setup();phase='play';players[0].hp=60;startSpecial(players[0]);run(YARU.cut);
+ takeDamage(players[0],90);endDuel(1,0);assert.equal(players[0].form,'dark');assert.ok(!players[0].revive);
+ endDuel(1,0);endDuel(1,0);assert.ok(hasTitle(1,'假牙'));
+ setup();endDuel(0,0);endDuel(0,0);endDuel(0,0);assert.ok(!hasTitle(0,'假牙')&&!hasTitle(1,'假牙'));
  setup(true);
  console.log('Combat, training, match reports, titles and 3v3 relay checks passed.');
 }

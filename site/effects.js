@@ -229,18 +229,6 @@ function domeStatus(p){
  text('范围+30%',x+172,y+20,22,paper,2,'left');
  text((Math.ceil(p.dome*step*10)/10).toFixed(1)+' 秒',x+383,y+20,25,gold,2,'right',1);
 }
-function yaruStatus(p){
- const frozen=p.freeze>0,left=frozen?p.freeze:p.slow,total=frozen?YARU.freeze:YARU.slow;
- const x=p.i?W-453:48,y=156;
- cut(x-4,y-4,413,57,7,ink);cut(x,y,405,49,5,'#3d2c11');
- rect(x+5,y+43,Math.ceil(395*Math.max(0,left)/total),4,'#ffd75a');
- // 金环图标
- rect(x+15,y+17,29,17,'#ffd75a');rect(x+19,y+9,21,29,'#ffd75a');
- rect(x+24,y+16,11,15,'#3d2c11');rect(x+21,y+12,5,4,'#fff8d0');
- text(frozen?'硬控3秒':'儒雅减速',x+52,y+20,22,'#ffe078',2,'left',1);
- text('攻速 -30%',x+166,y+20,22,paper,2,'left');
- text((Math.ceil(Math.max(0,left)*10-1e-8)/10).toFixed(1)+' 秒',x+383,y+20,25,gold,2,'right',1);
-}
 function drawLuBanner(p){
  const t=(LU.cut-p.cast)*step;
  const q=clamp(Math.min(t/.085,p.cast*step/.095),0,1);

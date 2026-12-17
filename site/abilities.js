@@ -14,7 +14,6 @@ function bearStep(p){
 }
 
 const FAN = {duration:Math.round(10/step),cut:Math.round(1.45/step),mint:'#61ffc5'};
-const YARU={cut:Math.round(1.3/step),freeze:3,slow:5,radius:520,glow:1.1};
 const DOME={duration:Math.round(7/step),cut:Math.round(1.45/step),radius:190,speed:1.2,reach:1.3};
 const QIN={cut:Math.round(1.45/step),life:10,shotEvery:1,count:7,hp:50};
 const SEW={cut:Math.round(1.5/step),need:67,charge:6,slow:3,pin:5,dot:10,barR:178,barDmg:7,barCd:.5};
@@ -167,7 +166,7 @@ function startSpecial(p){
  else if(p.bao){p.cast=BAO_CUT;p.pulses=0;sound('pulse1')}
  else if(p.wang){p.cast=RAGE.cut;p.cry=0;say('wang')}
  else if(p.lu){p.cast=LU.cut;say('special');tone(68,150,.65,.18,'sawtooth')}
- else if(p.yaru){p.cast=YARU.cut;p.cry=0;say('yaru')}
+ else if(p.yaru)castForm(p,o);
  else if(p.harry){p.cast=DOME.cut;p.cry=0;tone(523,784,.7,.16,'sine');say('harry')}
  else if(p.qin){p.cast=QIN.cut;p.cry=0;tone(262,523,.7,.18,'square')}
  else if(p.rider){counter=0;p.cast=MOTOR.cut;p.freeze=p.slow=0;say('rider');ignition();startUlt('riderUlt')}
@@ -211,23 +210,6 @@ function motorFinish(p){
  p.dash=null;p.land=.075;dust(p);
  tone(850,145,.22,.16,'triangle');
  p.face=sign(players[1-p.i].x-p.x)||p.face
-}
-function beginYaru(p){
- yaruUsed=true;
- // 儒雅：金色光环硬控对手 3 秒，并留下 30% 攻速衰减。
- const o=players[1-p.i];
- p.yaruGlow=YARU.glow;
- shake=12;dust(p);
- sparks(p.x,ground-168,'#ffd75a',46,'ring',p.face);
- sparks(p.x,ground-168,'#fff3c4',20,'ring',p.face);
- sound('boom');tone(760,1240,.72,.16,'triangle');
- if(o.hp>0&&Math.abs(o.x-p.x)<=YARU.radius){
-  if(o.dash){note(o,'免控',.35);sparks(o.x,ground-141,'#83ffff',18,'ring',o.face);return}
-  o.freeze=YARU.freeze;o.slow=YARU.slow;
-  o.action=null;o.age=0;o.buffer='';o.guard=false;o.block=0;o.speed=0;o.dx=0;o.combo=0;o.link=0;
-  sparks(o.x,ground-150,'#ffe08a',32,'ring',o.face);
-  note(o,'硬控 3 秒',1.1);
- }
 }
 function beginDome(p){
  p.dome=DOME.duration;
@@ -323,6 +305,7 @@ function castStep(p){
  else beginRide(p);
 }
 function statusStep(p){
+ if(p.yaru)stepForm(p);
  if(p.armor>0)p.armor--;
  if(p.shieldTicks>0&&--p.shieldTicks===0)p.shield=0;
  if(p.bear>0)bearStep(p);

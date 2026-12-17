@@ -61,7 +61,12 @@ function update(dt){
   if(p.cry>=0&&(p.cry+=dt)>=((p.yaru||p.harry||p.qin||p.pig)?1.9:shoutLength))p.cry=-1;
  }
  const casts=players.filter(p=>p.cast>0);
- if(casts.length){pressed.clear();casts.forEach(castStep);return}
+ if(casts.length){
+  pressed.clear();
+  casts.forEach(castStep);
+  if(!casts.some(p=>p.cast)&&phase==='play'&&players.some(p=>p.hp<=0))checkDuelEnd();
+  return;
+ }
  if(freeze>0){freeze-=dt;return}
  shake*=Math.exp(-12*dt);
  advanceFx(dt);
@@ -101,7 +106,9 @@ function update(dt){
  if(bot)planOpponent(dt);
  // 两人同帧按键时同种特写一起演出，不同特写排队，技能都能生效。
  const waiting=players.filter(p=>p.pending&&!p.y&&p.vy<=0);
- const banner=waiting.find(p=>!p.dragon&&!p.fish&&!p.claude);
+ const banner=(waiting.some(p=>p.yaru)?waiting.find(p=>p.lu):null)||waiting.find(p=>!p.dragon&&!p.fish&&!p.claude);
+ // 镜像对战同帧发动，先准备暗形态的保命，再由光形态结算斩杀。
+ if(waiting.length===2&&waiting.every(p=>p.yaru))waiting.sort((a,b)=>a.hp-b.hp);
  for(const p of waiting){
   if(banner&&p.role!==banner.role&&!p.dragon)continue;
   startSpecial(p);
@@ -117,6 +124,9 @@ function update(dt){
  duoStep();
  if(training)practiceStep(dt);
  if(!training||!practice.time)clock=Math.max(0,clock-dt);
+ checkDuelEnd();
+}
+function checkDuelEnd(){
  const [a,b]=players;
  trackComeback();
  if(!a.hp||!b.hp||!clock){
@@ -124,7 +134,7 @@ function update(dt){
   const duelWinner=win;
   matchOver=closeDuel();
   finishRecord(duelWinner);
-  for(const p of players){p.shield=p.shieldTicks=0;p.dash=null;p.armor=p.rage=p.ride=0;p.pending=false;p.cry=-1}
+  for(const p of players){if(!p.yaru)p.shield=p.shieldTicks=0;p.dash=null;p.armor=p.rage=p.ride=0;p.pending=false;p.cry=-1}
   if(line?.id!=='rider')stopVoice();stopBgm();stopUlt();phase='ko';counter=2.4;shots=[];clearKeys();sound('ko')
  }
 }

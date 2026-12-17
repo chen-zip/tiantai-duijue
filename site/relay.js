@@ -53,6 +53,7 @@ function restoreSurvivor(){
  const p=players[old.i];
  p.hp=p.trail=old.hp;
  p.power=old.power;p.specialSpent=old.specialSpent;p.reviewLock=old.reviewLock;
+ carryForm(p,old);
  relay.survivor=null;
 }
 function drawLineup(team,i,active,selecting){

@@ -72,11 +72,7 @@ function person(p){
  if(p.flash>.04&&phase==='play')ctx.filter='brightness(1.52) saturate(.75)';
  if(p.freeze>0&&phase==='play')ctx.filter='sepia(.55) brightness(1.2) saturate(1.4)';
  const image=bao?sprites[43+p.skin]:sprites[id<2?id+(k>=9?4:0):id===2?(k>=18?25:(k>=9?21:20)):id===3?(k>=9?27:26):id===4?(k>=9?31:30):id===5?(k>=9?35:34):38];
- if(p.yaruGlow>0){
-  const gr=ctx.createRadialGradient(0,top+height*.45,8,0,top+height*.45,height*.78);
-  gr.addColorStop(0,'#ffd75a6e');gr.addColorStop(.55,'#ffcc4a33');gr.addColorStop(1,'#ffcc4a00');
-  ctx.save();ctx.fillStyle=gr;ctx.fillRect(left-height*.8,top-height*.8,Math.round(w*s)+height*1.6,height*2.4);ctx.restore();
- }
+ if(p.form)formVisual(p,top,height);
  // 跳跃帧右上角有残留色块，仅在绘制时避开，不裁掉下方的拳头。
  if(p.pig&&zhuPoses[k]===6){
   ctx.beginPath();
@@ -124,7 +120,7 @@ function orb(x,y,i,s,d){
  ctx.restore()
 }
 function shoutBanner(t,who,role){
- const yaruS=role===4||role===5;
+ const yaruS=role===5;
  if(t<0)return
  ctx.save()
  if(t<shoutCue){
@@ -158,8 +154,8 @@ function shoutBanner(t,who,role){
   ctx.translate(720,237);ctx.transform(1,0,-.12,1,0,0)
   const s=1+.14*Math.exp(-12*u);ctx.scale(s,s)
   poly([-313,-47,310,-47,286,47,-333,47],yaruS?'#2a1c06ed':'#091643ed',5,yaruS?'#ffd75a':'#69eaff')
-  text(role===8?'缝纫机乐队，':role===6?'火箭推进器，':role===5?'呼神护卫，':yaruS?'儒雅临风，':'激爆潜能，',-151,0,43,yaruS||role>=5?'#ffe6a6':'#95eaff',6,'center',1)
-  text(role===8?'天中校服，管够！':role===6?'全国创新技能大赛！':role===5?'万咒皆终！':yaruS?'温润如玉！':'卓越一生！',119,0,role===6?46:62,gold,7,'center',2)
+  text(role===8?'缝纫机乐队，':role===6?'火箭推进器，':role===5?'呼神护卫，':'激爆潜能，',-151,0,43,yaruS||role>=5?'#ffe6a6':'#95eaff',6,'center',1)
+  text(role===8?'天中校服，管够！':role===6?'全国创新技能大赛！':role===5?'万咒皆终！':'卓越一生！',119,0,role===6?46:62,gold,7,'center',2)
  }
  ctx.restore()
 }
@@ -234,11 +230,12 @@ function hud(p){
  else if(p.dome>0&&phase==='play')domeStatus(p);
  else if(p.pin>0&&phase==='play'){
   text('束缚 '+(Math.ceil(p.pin*10)/10).toFixed(1)+' 秒',pos(66),184,28,'#9adcff',6,sideAlign,1);
- }else if((p.freeze>0||p.slow>0)&&phase==='play')yaruStatus(p);
+ }
  else if(p.bear>0&&(phase==='play'||phase==='home'))luStatus(p);
  else if(p.rage)rageStatus(p);
  else if(p.ride)drawSpellTimer(p);
  if(p.claude||p.feast)duoMeter(p,pos,sideAlign);
+ else if(p.form)formMeter(p,pos(310));
  else if(p.shield>0)shieldMeter(p,pos(310));
  else if(p.specialSpent){
   cut(pos(310)-77,114,154,28,4,ink);
@@ -489,7 +486,7 @@ function draw(){
   person(p);ctx.restore();
  }
  if(phase==='play'||demo)for(const p of players)drawDuoEffects(p);
- for(const p of players)if(p.shield>0)drawStarShield(p);
+ for(const p of players)if(p.bao&&p.shield>0)drawStarShield(p);
  for(const p of players)if(p.cuffed){
   const cx=p.x,cy=ground-p.y-150;
   ctx.save();ctx.strokeStyle='#8fd6ff';ctx.lineWidth=4;
@@ -511,7 +508,8 @@ function draw(){
  if(training&&practice.boxes&&phase==='play')drawTrainingBoxes();
  ctx.restore();
  const cries=players.filter(p=>p.cry>=0).sort((a,b)=>a.cry-b.cry);
- if(cries.length)shoutBanner(cries[0].cry,cries[1]?.cry===cries[0].cry?'双方':playerTag(cries[0].i),cries[0].role);
+ if(cries[0]?.yaru){for(const q of cries)if(q.yaru&&q.form)formBanner(q)}
+ else if(cries.length)shoutBanner(cries[0].cry,cries[1]?.cry===cries[0].cry?'双方':playerTag(cries[0].i),cries[0].role);
  players.forEach(hud);timer();
  if(relay)for(const i of [0,1])drawLineup(relay.teams[i],i,relay.teams[i].indexOf(picks[i]),false);
  if(phase==='home'&&!demo)vs();

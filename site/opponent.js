@@ -40,7 +40,7 @@ function planDrill(dt){
   if(attack&&p.action==='punch'&&p.hit&&p.age>.17)aiTap=[5];
   return;
  }
- if(m==='special'?(p.yaru&&dist>YARU.radius-30||p.claude&&dist>REVIEW.radius-60):dist>reachFor(p,m)-32){aiKeys=[forward];return}
+ if(m==='special'?(p.claude&&dist>REVIEW.radius-60):dist>reachFor(p,m)-32){aiKeys=[forward];return}
  if(stats.drill>0)return;
  if(m==='special'){
   if(p.power>=100&&!buffed(p)&&!p.specialSpent&&!p.cuffed)requestSpecial(p);
@@ -104,7 +104,7 @@ function planDuel(dt,level){
   const aim=p.fish?p.hp<=120||clock<6&&p.hp<MAX_HP:
     p.claude?dist<(punish>.18?420:335)&&!o.dash:
     p.rider?(o.y<95&&!o.guard&&(punish>.11||dist<305)):
-    p.yaru?dist<YARU.radius-30&&!o.dash:
+    p.yaru?true:
     p.dragon||p.bao?(!o.dome&&(dist>310||punish>.22||p.stun)):
     p.lu?(p.hp<=100||clock<10||p.stun):
     p.qin?(clock<16||p.hp<82):

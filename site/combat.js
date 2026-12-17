@@ -9,19 +9,32 @@ function guardStep(p,dt){
  }else if(p.guardDelay>0)p.guardDelay=Math.max(0,p.guardDelay-dt);
  else p.guardHP=Math.min(GUARD.max,p.guardHP+GUARD.regen*dt);
 }
-function takeDamage(p,amount,guarded=false){
- const remaining=absorbShield(p,amount);
+function takeDamage(p,amount,guarded=false,execute=false){
+ const attacker=players[1-p.i];
+ const scaled=amount*(attacker.form==='dark'?3:1)*(p.form==='dark'?1.5:1);
+ const remaining=absorbShield(p,scaled);
  const infinite=training&&practice.life;
- const damage=infinite&&!p.bear?remaining:Math.min(remaining,Math.max(0,p.hp-(p.bear>0?1:0)));
- p.hp=Math.max(infinite?1:0,p.hp-damage);
- if(remaining>damage&&p.bear>0)note(p,'保留 1 血',.4);
+ const slay=execute&&!p.bear&&p.hp>0&&attacker.form==='light';
+ const incoming=slay?Math.max(remaining,p.hp):remaining;
+ const save=p.revive&&p.hp>0&&incoming>=p.hp&&!infinite;
+ const floor=p.bear||save?1:0;
+ const damage=infinite&&!p.bear?incoming:Math.min(incoming,Math.max(0,p.hp-floor));
+ p.hp=save?1:Math.max(infinite?1:0,p.hp-damage);
+ if(save){
+  p.revive=false;
+  sparks(p.x,ground-p.y-150,forms.dark.color,24,'ring',p.face);
+  note(p,'瓦碎 · 留命',.85);
+ }else if(slay&&!infinite){
+  sparks(p.x,ground-p.y-150,forms.light.color,30,'ring',attacker.face);
+  note(attacker,'斩杀',.65);
+ }else if(incoming>damage&&p.bear>0)note(p,'保留 1 血',.4);
  if(report)report[1-p.i].damage+=damage;
  if(training)practiceDamage(p,damage,guarded);
  return damage;
 }
 function fighter(i){
  const role=picks[i];
- return {i,role,bao:role===BAO,skin:baoSkin[i],pulses:0,shield:0,shieldTicks:0,wang:role===0,lu:role===1,dragon:role===2,fan:role===3,yaru:role===4,harry:role===5,qin:role===6,cuffed:false,rocket:null,dash:null,rider:role===7,arr:null,pig:role===8,sew:null,pin:0,dot:0,barCd:0,drainT:Math.round(10/step),gid:role===8?6:(role===7?5:(role===6?4:(role===5?3:(role===4?2:(role===2?1:0))))),freeze:0,slow:0,yaruGlow:0,dome:0,
+ return {i,role,bao:role===BAO,skin:baoSkin[i],pulses:0,shield:0,shieldTicks:0,wang:role===0,lu:role===1,dragon:role===2,fan:role===3,yaru:role===4,harry:role===5,qin:role===6,cuffed:false,rocket:null,dash:null,rider:role===7,arr:null,pig:role===8,sew:null,pin:0,dot:0,barCd:0,drainT:Math.round(10/step),gid:role===8?6:(role===7?5:(role===6?4:(role===5?3:(role===4?2:(role===2?1:0))))),freeze:0,slow:0,form:null,revive:false,shieldClock:0,dome:0,
   cry:-1,bear:0,cast:0,ride:0,rage:0,armor:0,pending:false,specialSpent:false,
   x:i?1040:400,y:0,face:i?-1:1,dx:0,vy:0,walk:0,speed:0,hp:MAX_HP,trail:MAX_HP,...duoState(role),
   stun:0,block:0,guard:false,guardTime:0,flash:0,action:null,age:0,buffer:'',life:0,land:0,
@@ -40,7 +53,7 @@ function advance(p,o,dt){
  const down=k=>cpu?aiKeys.includes(k):held.has(keys[p.i][k]);
  const tap=k=>cpu?aiTap.includes(k):pressed.has(keys[p.i][k]);
  const direction=Number(down(1))-Number(down(0));
- for(const k of ['stun','block','flash','life','land','chain','link','noteT','freeze','slow','yaruGlow'])p[k]=Math.max(0,p[k]-dt);
+ for(const k of ['stun','block','flash','life','land','chain','link','noteT','freeze','slow'])p[k]=Math.max(0,p[k]-dt);
  p.trail=Math.max(p.hp,p.trail-MAX_HP*.20*dt);
  changePower(p,2.25*dt);
  if(p.dash){motorMove(p,dt);return}
@@ -172,8 +185,8 @@ function collision(){
   const o=players[1-p.i],r=o.rocket;
   if(r&&!r.dead&&p.action&&p.action!=='wave'&&p.action!=='bolt'&&!p.hit&&p.age>=moves[p.action].wind&&p.age<=moves[p.action].end){
    const rdx=(r.x-p.x)*p.face;
-   if(rdx>=-34&&rdx<=moves[p.action].reach+60){
-    r.hp-=moves[p.action].damage;p.hit=true;
+   if(rdx>=-34&&rdx<=(p.form==='light'?reachFor(p,p.action):moves[p.action].reach)+60){
+    r.hp-=moves[p.action].damage*(p.form==='dark'?3:1);p.hit=true;
     sparks(r.x,ground-70,'#ffd24a',12,'hit',p.face);sound('hit');
     changePower(p,moves[p.action].damage*.6);
     if(r.hp<=0){r.dead=true;sparks(r.x,ground-80,'#ff7038',36,'boom',p.face);shake=16;sound('boom');note(o,'火箭被摧毁！',1.1)}

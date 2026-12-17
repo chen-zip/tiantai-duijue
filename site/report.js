@@ -3,7 +3,7 @@
 let report=null;
 function newRecord(){
  return {damage:0,hits:0,attempts:0,landed:0,maxCombo:0,maxChain:0,blocks:0,perfect:0,
-  breaks:0,specials:0,healed:0,bans:0,comeback:false,fullMeal:false,antiCorruption:false,infighting:false};
+  breaks:0,specials:0,healed:0,bans:0,comeback:false,roundWins:0,fullMeal:false,antiCorruption:false,infighting:false};
 }
 function resetReport(home,next){
  if(!next)report=home||training?null:[newRecord(),newRecord()];
@@ -44,6 +44,7 @@ function finishRecord(winner){
  // 双倒可能让仍有替补的一方赢下整场，但并未单独击败对方。
  if(!report||winner<0)return;
  const r=report[winner];
+ r.roundWins++;
  if(players[winner].behind)r.comeback=true;
  if(!relay&&!matchOver)return;
  const team=relay?relay.teams[winner]:[players[winner].role];
@@ -54,6 +55,7 @@ function finishRecord(winner){
 }
 // 新增称号只需提供显示名和判定函数。并列时不颁发比较型称号。
 const titleRules=[
+ ['假牙',(r,o,i)=>win===1-i&&r.roundWins===0&&r.damage<200,'整场落败、未胜一回合，总伤害低于 200'],
  ['天中拳王',(r,o,i)=>i===win,'赢得整场比赛'],
  ['龟壳战神',(r,o)=>r.blocks>=5&&r.blocks>o.blocks,'整场格挡至少 5 次，且多于对方'],
  ['连招大师',(r,o)=>r.maxCombo>=4&&r.maxCombo>o.maxCombo,'最高连击达到 4，且高于对方'],

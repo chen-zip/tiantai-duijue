@@ -164,7 +164,6 @@ function drawTrainingBoxes(){
   const a=moves[p.action];
   if(a&&a.reach&&p.action!=='bolt'&&p.age>=a.wind&&p.age<=a.end)
    box(p.x-18*p.face,y-a.level-4,p.face*(reachFor(p,p.action)+18),8,red);
-  if(p.yaru&&(p.cast||p.yaruGlow>0))box(p.x-YARU.radius,ground-330,YARU.radius*2,330,yellow);
   if(p.stamp)box(p.x-REVIEW.radius,ground-330,REVIEW.radius*2,330,yellow);
   if(p.dome)box(p.x-DOME.radius,y-360,DOME.radius*2,420,yellow);
   if(p.dash&&!p.dash.hit)box(p.dash.prev-p.dash.d*MOTOR.rear,ground-MOTOR.hitHeight,

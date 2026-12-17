@@ -7,7 +7,8 @@ function previewSpecial(i){
  if(!cancel){
   const p=players[i],o=players[1-i];
   demo={side:i,time:0};
-  if(p.yaru||p.claude)o.x=p.x+410*p.face;
+  if(p.claude)o.x=p.x+410*p.face;
+  if(p.yaru)o.hp=o.trail=155;
   if(p.fish)p.hp=p.trail=88;
   startSpecial(p);
  }
@@ -18,6 +19,7 @@ function previewStep(){
  const p=players[demo.side],o=players[1-demo.side];
  const t=demo.time+=step;
  if(p.fish||p.claude)return duoPreview(p,o,t);
+ if(p.yaru){previewForms(p,o,t);return}
  if(p.bao){
   if(p.action==='wave'){
    p.age+=step;emitPulse(p);

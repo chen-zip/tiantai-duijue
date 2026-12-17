@@ -1,5 +1,5 @@
 'use strict';
-let draft=picks.slice(),ready=[false,false],lastPick=[0,0],beforeSelect,yaruUsed=false;
+let draft=picks.slice(),ready=[false,false],lastPick=[0,0],beforeSelect;
 // 只有在线房间限制选角归属。同机时仍可分别控制两栏。
 const localSide=()=>window.NETROLE==='guest'?1:window.NETROLE==='host'&&window.NETPEER?0:-1;
 const ownsSide=i=>localSide()<0||localSide()===i;
@@ -10,7 +10,7 @@ const tips=[
  ['变身黑熊 6 秒，攻速提高 30%','变身期间至少保留 1 点体力'],
  ['发射能量球，击飞对手','能量再次充满后可重复释放'],
  ['骑扫帚 10 秒，拳键发射魔法弹','腿键摆尾，击退效果翻倍'],
- ['光环定身 3 秒','对手攻速降低 30%，持续 5 秒'],
+ ['光 领先≥20 距离+30 · 开大斩杀血量<50','暗 落后≥20 攻×3 受×1.5 · 人 10秒30盾'],
  ['护罩 7 秒，挡远程、推开近身对手','攻速提高 20%，攻击距离增加 30%'],
  ['召唤推进器，持续 10 秒','时间结束后将被逮捕'],
  ['骑上雅迪冠能，冲撞造成 78 点伤害','冲刺免疫控制，仍会受到伤害'],
@@ -22,7 +22,7 @@ const tips=[
 function portrait(role,side,x,y,size,bear=false,owner=side){
  if(role===FISH||role===CLAUDE)return duoPortrait(role,side,x,y,size);
  if(role===BAO)return baoPortrait((phase==='select'?draftSkin:baoSkin)[owner],side,x,y,size);
- const image=sprites[role===8?40:role===7?37:role===6?32:role===5?28:role===4?(yaruUsed?22:24):([3,13,6,19][role]??22)];
+ const image=sprites[role===8?40:role===7?37:role===6?32:role===5?28:role===4?24:([3,13,6,19][role]??22)];
  const length=role===1?875:role===3?(bear?547:805):Math.min(image.width,image.height);
  const sx=role===7?0:role===1?(bear?899:0):role===3?(bear?1050:28):(image.width-length)/2;
  const flip=role===2?!side:side;
@@ -70,7 +70,8 @@ function audition(side){
  if(role===BAO)sound('pulse3');
  else if(role===2)sound('wave');
  else if(role===6)tone(262,523,.7,.18,'square');
- else say(['wang','special',null,'fan','yaru','harry',null,'rider','zhu3'][role]);
+ else if(role===4)tone(440,660,.33,.15,'triangle');
+ else say(['wang','special',null,'fan',null,'harry',null,'rider','zhu3'][role]);
 }
 function acceptSelection(){
  const side=localSide();

@@ -12,7 +12,7 @@ const files=[
  "assets/42.webp","assets/43.webp","assets/44.webp","assets/45.png","assets/46.png","assets/47.png",
  "assets/48.png","assets/49.png","assets/50.png"
 ];
-const voiceFiles={"zhu3":"audio/zhu3.mp3","zhu1":"audio/zhu1.mp3","zhu2":"audio/zhu2.mp3","zhu":"audio/zhu.mp3","rider":"audio/rider.mp3","riderUlt":"audio/rider-ult.m4a","harry":"audio/harry.mp3","fan":"audio/fan.mp3","yaru":"audio/yaru.mp3","wang":"audio/wang.mp3","join":"audio/join.mp3","special":"audio/special.mp3","win":"audio/win.mp3"};
+const voiceFiles={"zhu3":"audio/zhu3.mp3","zhu1":"audio/zhu1.mp3","zhu2":"audio/zhu2.mp3","zhu":"audio/zhu.mp3","rider":"audio/rider.mp3","riderUlt":"audio/rider-ult.m4a","harry":"audio/harry.mp3","fan":"audio/fan.mp3","wang":"audio/wang.mp3","join":"audio/join.mp3","special":"audio/special.mp3","win":"audio/win.mp3"};
 const W=1440,H=810,ground=663,step=1/120,shoutCue=1.325,shoutLength=3.12;
 // 两套图集共用动作时序及判定。裁框最后一列是相对左边缘的支撑点。
 
@@ -23,7 +23,7 @@ const roster=[
  {name:'鹿鸽',skill:'拜糗拜糗',desc:'黑熊 6 秒，最低 1 血，攻速 +30%'},
  {name:'奶龙',skill:'能量球',desc:'发射能量球，命中后击飞'},
  {name:'汤姆·凡德尔',skill:'啃大瓜',desc:'骑扫帚 10 秒，魔法弹与双倍击退摆尾'},
- {name:'三好东',skill:'儒雅',desc:'金色光环硬控 3 秒，命中后攻速 -30%（5 秒）'},
+ {name:'三好东',skill:'光 · 暗 · 人',desc:'领先20 光 +30距离/斩杀，落后20 暗 三倍伤害，否则每10秒30盾'},
  {name:'哈利·波特',skill:'呼神护卫',desc:'护体光罩 7 秒：格挡远程、击退近身，攻速 +20%、范围 +30%'},
  {name:'小勤',skill:'火箭推进器',desc:'沙坑微型火箭：7 发火箭弹 + 巨型追踪导弹，10 秒后警察到场逮捕'},
  {name:'小4k',skill:'冠能冲撞',desc:'召唤雅迪冠能电动车冲撞，78 伤害，冲刺免控但不免伤'},
@@ -52,7 +52,7 @@ const moves={
  air:{wind:.08,end:.34,total:.45,reach:252,damage:11,push:520,stun:.31,level:108},
  wave:{wind:.29,end:.44,total:.71,damage:24,push:1030,stun:.51,level:173}
 };
-const reachFor=(p,m)=>moves[m].reach*(p.rage>0?RAGE.reach:1)*(p.dome>0?DOME.reach:1);
+const reachFor=(p,m)=>moves[m].reach*(p.rage>0?RAGE.reach:1)*(p.dome>0?DOME.reach:1)+(p.form==='light'?YARU.reach:0);
 const buffed=p=>(p.bao&&(p.action==='wave'||p.shield>0))||!!p.dash||p.rage>0||p.bear>0||p.ride>0||p.dome>0||p.feast>0||p.stamp>0||p.reviewLock>0;
 const GUARD={max:100,breakSeconds:.65,recoveryDelay:1.5,regen:22,
  cost:{punch:12,hook:18,kick:25,air:22,wave:30,bolt:12,sweep:25,ram:60,

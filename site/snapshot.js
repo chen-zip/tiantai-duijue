@@ -4,10 +4,10 @@ let remotePause=false,remoteVoice=null;
 function netSnap(){
  return {t:Math.round(tick*1000),ph:phase,ck:Math.round(clock*1000),ct:Math.round(counter*1000),
   report:phase==='result'?report:undefined,
-  sc:score,rd:round,wn:win,paused,voice:line?[line.id,Math.round(line.start*1000)]:null,bgm:bgmId,ult:ultId,yu:yaruUsed,rv:round>0,sk:Math.round(shake*100),
+  sc:score,rd:round,wn:win,paused,voice:line?[line.id,Math.round(line.start*1000)]:null,bgm:bgmId,ult:ultId,rv:round>0,sk:Math.round(shake*100),
   p:players.map(q=>({hp:q.hp,pw:q.power,x:Math.round(q.x*10),y:Math.round(q.y*10),f:q.face,
    cast:q.cast,cry:Math.round(q.cry*1000),armor:q.armor,spent:q.specialSpent,combo:q.combo,link:q.link,
-   glow:q.yaruGlow,base:q.rocket,arr:q.arr,sh:q.shield,stt:q.shieldTicks,
+   form:q.form||undefined,revive:q.revive||undefined,scd:q.shieldClock||undefined,base:q.rocket,arr:q.arr,sh:q.shield,stt:q.shieldTicks,
    ban:q.ban,stamp:q.stamp,lock:q.reviewLock,meal:q.feast,bowls:q.bowls,pop:q.healPop,hv:q.healValue,
    a:q.action,ag:Math.round(q.age*1000),st:Math.round(q.stun*100),fz:Math.round(q.freeze*100),
    sl:Math.round(q.slow*100),be:Math.round(q.bear),ra:Math.round(q.rage),ri:Math.round(q.ride),
@@ -26,7 +26,6 @@ function netApply(o,dt){
  if(o.sc)score=o.sc.slice();if(o.rd)round=o.rd;if(o.wn!==undefined)win=o.wn;
  if(o.sk!==undefined)shake=o.sk/100;
  remotePause=!!o.paused;
- yaruUsed=!!o.yu;
  // 每条配音按房主开始时间去重，丢帧后从对应进度继续。
  const cue=o.voice?o.voice.join('/'):null;
  if(remoteVoice!==cue){
@@ -48,7 +47,7 @@ function netApply(o,dt){
   const d=o.p[i],p=players[i];
   if(d.hp<p.hp&&d.fl>0)sparks(p.x,ground-p.y-155,colors[1-i],12,'hit',-p.face);
   p.cast=d.cast||0;p.cry=(d.cry??-1000)/1000;p.armor=d.armor||0;p.specialSpent=!!d.spent;
-  p.combo=d.combo||0;p.link=d.link||0;p.yaruGlow=d.glow||0;
+  p.combo=d.combo||0;p.link=d.link||0;p.form=d.form||null;p.revive=!!d.revive;p.shieldClock=d.scd||0;
   p.ban=d.ban||0;p.stamp=d.stamp||0;p.reviewLock=d.lock||0;p.feast=d.meal||0;
   p.bowls=d.bowls||0;p.healPop=d.pop||0;p.healValue=d.hv||0;
   p.rocket=d.base||null;p.arr=d.arr||null;p.shield=d.sh||0;p.shieldTicks=d.stt||0;
