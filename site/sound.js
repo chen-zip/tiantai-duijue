@@ -75,6 +75,43 @@ function ultTick(){
   else ultGain.gain.value=v;
  }catch(e){}
 }
+/* ── 哈利·波特背景音乐：独立声道。回合开始（登场）即响，循环播放到回合结束。
+   不走 BGM 通道（会和猪肠姜的缝纫机 BGM 互相顶掉），也不走小4k 的大招声道。
+   联机走快照里的 hb 字段同步，与 bgm / ult 同一套机制。 ── */
+let hbSrc=null,hbGain=null,hbId=null;
+function startHarryBgm(id){
+ hbId=id;
+ try{
+  const buffer=voiceBuffers[id];
+  if(!ac||!bus||!buffer)return;
+  stopHarryBgmSrc();hbId=id;
+  hbSrc=ac.createBufferSource();hbSrc.buffer=buffer;hbSrc.loop=true;
+  hbGain=ac.createGain();hbGain.gain.value=0;
+  hbSrc.connect(hbGain).connect(bus);hbSrc.start();
+ }catch(e){stopHarryBgmSrc();hbId=null}
+}
+function stopHarryBgmSrc(){
+ if(hbSrc){try{hbSrc.stop()}catch(e){}try{hbSrc.disconnect()}catch(e){}hbSrc=null}
+ if(hbGain){try{hbGain.disconnect()}catch(e){}hbGain=null}
+}
+function stopHarryBgm(){
+ if(!hbId&&!hbSrc)return;
+ const s=hbSrc,g=hbGain;
+ hbId=null;hbSrc=null;hbGain=null;
+ try{if(g&&ac)g.gain.setTargetAtTime(0,ac.currentTime,.2)}catch(e){}
+ setTimeout(()=>{try{s&&s.stop()}catch(e){}try{g&&g.disconnect()}catch(e){}},700);
+}
+function harryBgmTick(){
+ try{
+  if(!hbId||!ac||!voiceBuffers[hbId])return;
+  if(!hbSrc){if(ac.state!=='running')return;startHarryBgm(hbId)}
+  if(!hbGain)return;
+  const v=paused||remotePause?0:.5*(line?0.3:1);
+  if(hbGain.gain.setTargetAtTime)hbGain.gain.setTargetAtTime(v,ac.currentTime,.12);
+  else hbGain.gain.value=v;
+ }catch(e){hbId=null;try{stopHarryBgmSrc()}catch(_){}}
+}
+
 function playVoice(cue,volume){
  const buffer=voiceBuffers[cue.id];
  if(!buffer)return null;

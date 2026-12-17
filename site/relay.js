@@ -3,7 +3,9 @@
 let relay=null,teamDraft=null;
 const teamSize=3;
 function openRelay(){
- if(!loaded||paused||demo||phase!=='home'||window.NETROLE)return;
+ if(!loaded||paused||demo||phase!=='home')return;
+ // 客机不主动开房间模式，车轮战由房主带进选角。
+ if(window.NETROLE&&window.NETROLE!=='host')return;
  enterSelect(true);
 }
 function nextAvailable(i,index,dir=1){
@@ -24,13 +26,14 @@ function confirmPair(){
  ready.fill(false);sound('full');syncSelect();
 }
 function undoPair(){
- if(!teamDraft||phase!=='select')return;
+ if(!teamDraft||phase!=='select'||window.NETROLE==='guest')return;
  if(teamDraft[0].length)draft=teamDraft.map(team=>team.pop());
  ready.fill(false);sound('ui');syncSelect();
 }
 function prepareRelay(home,next){
- if(home||training||window.NETROLE){relay=null;teamDraft=null}
- if(!relay)return;
+ if(home||training){relay=null;teamDraft=null}
+ // 客机的队伍和出场顺序都随房主下发的开局数据走，自己不推算。
+ if(!relay||window.NETROLE==='guest')return;
  // 对方累计淘汰的人数即本队下一位出场序号。
  picks=relay.teams.map((team,i)=>team[next?score[1-i]:0]);
 }

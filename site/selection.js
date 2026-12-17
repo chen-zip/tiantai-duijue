@@ -17,7 +17,7 @@ const tips=[
  ['出拳或踢腿为缝纫机充能','蓄满 67 点束缚对手 5 秒，每秒扣 10 点'],
  ['三发星弹共 52 伤害，末发击飞','末发给 5 秒星盾和 1.2 秒霸体'],
  ['立即回 40 血，8 秒内再吃 3 口','勾拳或踢击命中回 20，间隔 1 秒'],
- ['连击、变招、完美格挡和破防积累违规值','满 100 可封禁附近对手 2 秒']
+ ['连击、变招、完美格挡和破防积累违规值','满 50 可封禁附近对手 2 秒']
 ];
 function portrait(role,side,x,y,size,bear=false,owner=side){
  if(role===FISH||role===CLAUDE)return duoPortrait(role,side,x,y,size);
@@ -33,7 +33,7 @@ function portrait(role,side,x,y,size,bear=false,owner=side){
 function enterSelect(team=!!relay){
  if(phase==='select')return;
  if(phase==='home'&&!paused)setup(true);
- teamDraft=team&&!window.NETROLE?[[],[]]:null;
+ teamDraft=team&&window.NETROLE!=='guest'?[[],[]]:null;
  beforeSelect={bot,phase,paused,tick,line,training};
  draftSkin.splice(0,2,...baoSkin);clearBaoKeys();baoFocus=0;
  draft=picks.slice();ready=[false,false];lastPick=[tick,tick];
@@ -115,10 +115,10 @@ function initSelect(){
 }
 function syncSelect(){
  const side=localSide();
- $('undoPair').hidden=!teamDraft?.[0].length;
+ $('undoPair').hidden=!teamDraft?.[0].length||window.NETROLE==='guest';
  $('changeMode').hidden=side>=0||training;
  $('exitSelect').hidden=side===1;
- $('start').querySelector('b').textContent=teamDraft?(teamDraft[0].length===2?'开战':'确认顺序'):training?'开始训练':side<0?'开始对战':ready[side]?'取消准备':'确认角色';
+ $('start').querySelector('b').textContent=teamDraft&&side<0?(teamDraft[0].length===2?'开战':'确认顺序'):training?'开始训练':side<0?'开始对战':ready[side]?'取消准备':'确认角色';
  $('start').querySelector('span').textContent=side===1?'1':'ENTER';
  document.querySelectorAll('#instructions .hints').forEach((row,i)=>{
   for(const btn of row.querySelectorAll('button'))btn.disabled=!ownsSide(i)

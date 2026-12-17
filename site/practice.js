@@ -16,7 +16,7 @@ function resetPractice(keepBest=false){
  const best=keepBest?stats?.best:0,max=keepBest?stats?.max:0;
  stats={last:0,total:0,hits:0,best:best||0,max:max||0,keys:[],lastMove:'待机',quiet:0,
   recovery:false,drill:0};
- if(practice.energy)for(const p of players)p.power=100;
+ if(practice.energy)for(const p of players)p.power=powerCap(p);
 }
 function practiceDamage(target,damage,guarded){
  stats.quiet=0;
@@ -31,7 +31,7 @@ function practiceDamage(target,damage,guarded){
 }
 function practiceStep(dt){
  stats.quiet+=dt;
- if(practice.energy)for(const p of players)p.power=100;
+ if(practice.energy)for(const p of players)p.power=powerCap(p);
  if(practice.heal&&stats.quiet>=1.5)for(const p of players)if(p.hp>0)p.hp=MAX_HP;
  if(practice.mode==='recover'&&stats.quiet>1.6)stats.recovery=false;
 }
@@ -89,7 +89,7 @@ function togglePanel(reset=false){
   updatePanel();$('dummyMode').focus();
  }else{
   document.activeElement?.blur();resetCpu();
-  if(practice.energy)for(const p of players)p.power=100;
+  if(practice.energy)for(const p of players)p.power=powerCap(p);
   if(practice.repeatSpecial)for(const p of players){
    p.specialSpent=false;
    if(!p.arr)p.cuffed=false;

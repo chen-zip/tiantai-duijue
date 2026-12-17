@@ -141,7 +141,7 @@ function requestSpecial(p){
  if(p.pending||p.cast||p.action==='wave')return;
  if(p.specialSpent){note(p,'本回合必杀已用');sound('low');return}
  if(buffed(p)){note(p,'技能生效中');return}
- if(p.power<100){note(p,'能量不足');sound('low');return}
+ if(p.power<powerCap(p)){note(p,'能量不足');sound('low');return}
  p.pending=true;
  if(p.y>0||p.vy>0)note(p,'落地释放');
 }
@@ -152,7 +152,7 @@ function startSpecial(p){
   if(p.specialSpent){p.pending=false;return}
   if(report)report[p.i].specials++;
   p.specialSpent=!p.dragon&&!p.claude&&!(training&&practice.repeatSpecial);
-  p.power=training&&practice.energy?100:0;p.armor=ARMOR_TICKS;
+  p.power=training&&practice.energy?powerCap(p):0;p.armor=ARMOR_TICKS;
   o.combo=o.link=0;
  }
  p.pending=false;p.guard=p.hit=false;
@@ -315,7 +315,7 @@ function statusStep(p){
  if(p.arr)arrestStep(p,step);
  if(p.dash)motorFinish(p);
  if(p.pig&&phase==='play'&&p.drainT>0&&--p.drainT===0){
-  const o=players[1-p.i],ok=[1,3,4,5,6,7,BAO].indexOf(o.role)>=0;
+  const o=players[1-p.i],ok=[1,3,4,5,6,7].indexOf(o.role)>=0;
   p.drainT=Math.round(10/step);
   if(ok&&o.hp>0){
    const drain=takeDamage(o,20);

@@ -3,7 +3,7 @@
 const FISH=10, CLAUDE=11;
 const RICE={initial:40,heal:20,portions:3,duration:960,interval:120};
 const REVIEW={two:10,mix:30,three:10,perfect:30,break:20,window:.78,
- radius:450,wind:30,cut:72,duration:240,cooldown:240};
+ radius:450,wind:30,cut:72,duration:240,cooldown:240,full:50};
 
 function duoState(role){
  return {fish:role===FISH,claude:role===CLAUDE,power:role===CLAUDE?0:35,
@@ -38,10 +38,10 @@ function eatRice(p){
  if(!p.bowls)p.feast=0;
 }
 function addViolation(p,amount){
- if(!p.claude||p.reviewLock||p.stamp||p.ban||p.power>=100)return;
- const gain=Math.min(100-p.power,amount);
+ if(!p.claude||p.reviewLock||p.stamp||p.ban||p.power>=REVIEW.full)return;
+ const gain=Math.min(REVIEW.full-p.power,amount);
  p.power+=gain;
- if(p.power===100){note(p,'可以封号！',.65);sound('full')}
+ if(p.power===REVIEW.full){note(p,'可以封号！',.65);sound('full')}
  else note(p,'违规 +'+gain,.4);
 }
 function duoHit(p,o,m,guard,perfect,damage){

@@ -8,7 +8,7 @@ const element={style:{},classList:{toggle:noop},getContext:()=>({}),append:noop,
  querySelector:()=>element,querySelectorAll:()=>[],addEventListener:noop,blur:noop};
 const document={...element,createElement:()=>({...element}),getElementById:()=>element,
  fonts:{load:()=>new Promise(()=>{})}};
-const context=vm.createContext({assert:require('node:assert/strict'),console,document,
+const context=vm.createContext({assert:require('node:assert/strict'),console,document,setTimeout:noop,
  window:{addEventListener:noop},Image:class{decode(){}}});
 const page=fs.readFileSync(path.join(__dirname,'../site/index.html'),'utf8');
 for(const [,name] of page.matchAll(/<script src="([\w-]+\.js)"><\/script>/g)){
@@ -48,6 +48,34 @@ function checks(){
  [a,b]=match(8,2);b.x=a.x+151;
  strike(b,a,'punch',-1);barsStep(a,step);
  assert.equal(b.combo+a.combo,0);
+ // 合并后的吸血范围、独立音乐和 Claude 训练上限。
+ [a,b]=match(8,BAO);a.hp=100;a.drainT=1;statusStep(a);
+ assert.equal(a.hp,100);assert.equal(b.hp,MAX_HP);
+ [a,b]=match(8,5);a.hp=100;a.drainT=1;statusStep(a);
+ assert.equal(a.hp,120);assert.equal(b.hp,MAX_HP-20);
+ setup();run(205);assert.equal(netSnap().hb,'harryBgm');assert.equal(bgmId,'zhu');
+ setup(true);assert.equal(hbId,null);
+ [a,b]=match(CLAUDE,0,true);run(1);assert.equal(a.power,50);assert.equal(b.power,100);
+ [a,b]=match(CLAUDE,0);a.guard=true;a.guardTime=.084;
+ strike(b,a,'punch',-1);assert.equal(a.power,30);assert.equal(b.hp,199);
+ b.guard=true;b.guardTime=.2;b.guardHP=10;strike(a,b,'kick',1);assert.equal(a.power,50);
+
+ // 反伤复用受击路径，不能绕过鹿鸽锁血、三好东保命和豆包护盾。
+ for(const role of [1,4,BAO]){
+  [a,b]=match(role,0);a.hp=2;
+  if(a.lu)beginBear(a);
+  if(a.yaru){a.form='dark';a.revive=true}
+  if(a.bao)a.shield=8;
+  b.guard=true;b.guardTime=.03;strike(a,b,'kick',1);
+  assert.equal(a.hp,a.bao?2:1);
+  if(a.bao)assert.equal(a.shield,5);
+  if(a.yaru)assert.ok(!a.revive);
+ }
+ // 客机接收出场角色，不能再次用房主的分数推算出场顺序。
+ window.NETROLE='guest';relay={teams:[[0,4,5],[1,3,2]]};picks=[4,2];setup();
+ assert.deepEqual(players.map(p=>p.role),[4,2]);assert.ok(relay);
+ window.NETROLE=null;setup(true);
+
  // 三好东在实际开大时锁定血差。斩杀仅在此刻判定。
  const activate=(hp,enemy,role=2)=>{
   const [p,o]=match(4,role);p.hp=hp;o.hp=enemy;startSpecial(p);return [p,o];
@@ -87,8 +115,9 @@ function checks(){
 
  [a,b]=match();b.guard=true;b.guardTime=.02;
  strike(a,b,'kick',1);assert.equal(b.guardHP,100);assert.equal(b.hp,MAX_HP);
- b.guardTime=1;b.block=0;strike(a,b,'kick',1);
- assert.equal(b.guardHP,75);assert.equal(b.hp,MAX_HP-2);
+ assert.equal(a.hp,MAX_HP-3);assert.equal(report[1].damage,3);
+ b.guardTime=.085;b.block=0;strike(a,b,'kick',1);
+ assert.equal(b.guardHP,75);assert.equal(b.hp,MAX_HP-6.5);
  for(let i=0;i<180;i++)guardStep(b,step);
  assert.equal(b.guardHP,75);
  for(let i=0;i<120;i++)guardStep(b,step);
@@ -121,12 +150,13 @@ function checks(){
  strike(a,b,'punch',1);assert.equal(a.power,0);
  strike(a,b,'kick',1);assert.equal(a.power,40);
  strike(a,b,'punch',1);assert.equal(a.power,50);
- a.guard=true;a.guardTime=.02;strike(b,a,'kick',-1);assert.equal(a.power,80);
- b.guard=true;b.guardTime=.4;b.guardHP=10;strike(a,b,'kick',1);assert.equal(a.power,100);
- [a,b]=match(CLAUDE,0);a.power=100;startSpecial(a);run(30);
+ a.guard=true;a.guardTime=.02;strike(b,a,'kick',-1);assert.equal(a.power,50);
+ b.guard=true;b.guardTime=.4;b.guardHP=10;strike(a,b,'kick',1);assert.equal(a.power,50);
+ [a,b]=match(CLAUDE,0);a.power=49;requestSpecial(a);assert.ok(!a.pending);
+ addViolation(a,30);assert.equal(a.power,50);requestSpecial(a);assert.ok(a.pending);run(30);
  assert.ok(!b.ban&&!a.cast&&!a.power);
  [a,b]=match(CLAUDE,CLAUDE);b.x=a.x+300;
- for(const p of players){p.power=100;startSpecial(p)}
+ for(const p of players){p.power=50;startSpecial(p)}
  run(30);assert.ok(players.every(p=>p.cast&&p.ban===240));
  run(REVIEW.cut);assert.ok(players.every(p=>!p.cast&&p.ban===240));
  run(240);assert.ok(players.every(p=>!p.ban&&p.reviewLock===240));
@@ -137,7 +167,7 @@ function checks(){
  b.hp=2;strike(a,b,'kick',1);assert.equal(b.hp,1);assert.equal(stats.last,13);
  run(220);assert.equal(b.hp,MAX_HP);
  practice.mode='guard';run(30);assert.ok(b.guard);
- strike(a,b,'punch',1);assert.equal(stats.last,0);
+ strike(a,b,'punch',1);assert.equal(stats.last,3.5);
  recordKey('KeyJ');assert.equal(stats.keys[0],'J');
  resetPosition();assert.equal(stats.keys.length,0);assert.equal(stats.max,13);
  assert.ok(players.every(p=>p.guardHP===100&&!p.stun&&!p.broken));
@@ -168,7 +198,7 @@ function checks(){
  b.x=1160;pressed.add('KeyK');run(80);
  assert.equal(accuracy(report[0]),'50%');
  b.x=a.x+180;held.add('ArrowDown');run(15);pressed.add('KeyK');run(40);
- assert.equal(report[1].blocks,1);assert.equal(report[0].damage,9);
+ assert.equal(report[1].blocks,1);assert.equal(report[0].damage,13.5);
  assert.equal(accuracy(report[0]),'33%');assert.equal(accuracy(report[1]),'—');
  assert.equal(netSnap().report,undefined);
  [a,b]=match();b.guard=true;b.guardTime=.02;strike(a,b,'kick',1);

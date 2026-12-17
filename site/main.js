@@ -51,8 +51,8 @@ function previewStep(){
 function sync(){
  const home=phase==='home',end=phase==='result',sel=phase==='select';
  syncPractice();
- $('relay').hidden=!home||!!demo||paused||!!window.NETROLE;
- $('undoPair').hidden=!sel||!teamDraft?.[0].length;
+ $('relay').hidden=!home||!!demo||paused||window.NETROLE==='guest';
+ $('undoPair').hidden=!sel||!teamDraft?.[0].length||window.NETROLE==='guest';
  document.querySelector('main').classList.toggle('relay',!!relay||!!teamDraft);
  document.querySelector('main').classList.toggle('finished',end&&!!report);
  $('selection').hidden=!sel;
@@ -150,7 +150,7 @@ function frame(now){
  acc+=Math.min(.09,(now-last)/1000)*(training&&phase!=='select'?practice.speed:1);last=now;
  while(acc>=step){update(step);acc-=step}
  if(phase!==oldPhase)sync();
- syncVoice();ultTick();music();draw();
+ syncVoice();ultTick();harryBgmTick();music();draw();
  if(remotePause&&localSide()===1&&phase!=='select'){
   rect(0,0,W,H,'#0c081eb0');text('房主已暂停',720,400,57,gold,10,'center',2)
  }

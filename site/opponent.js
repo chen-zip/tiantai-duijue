@@ -43,7 +43,7 @@ function planDrill(dt){
  if(m==='special'?(p.claude&&dist>REVIEW.radius-60):dist>reachFor(p,m)-32){aiKeys=[forward];return}
  if(stats.drill>0)return;
  if(m==='special'){
-  if(p.power>=100&&!buffed(p)&&!p.specialSpent&&!p.cuffed)requestSpecial(p);
+  if(p.power>=powerCap(p)&&!buffed(p)&&!p.specialSpent&&!p.cuffed)requestSpecial(p);
  }else aiTap=[m==='air'?2:m==='punch'?4:5];
  stats.drill=attack?.18:m==='punch'?.72:m==='special'?1.55:1;
 }
@@ -95,7 +95,7 @@ function planDuel(dt,level){
  const threat=a&&!o.hit&&o.reach>0&&o.action!=='bolt'&&dist<o.reach+44&&
   (a.end-o.age)/rate>=ageDelay;
  const projectile=o.impact-ageDelay;
- const canUlt=!p.specialSpent&&!p.pending&&p.power>=100&&!buffed(p)&&!p.cuffed&&!p.broken;
+ const canUlt=!p.specialSpent&&!p.pending&&p.power>=powerCap(p)&&!buffed(p)&&!p.cuffed&&!p.broken;
  if(p.broken||p.cuffed||p.pin||p.freeze||p.dash)return;
  const danger=(threat&&eta<.09)||projectile<.12||o.dash;
  const punish=Math.max(o.stun-ageDelay,exposure);

@@ -6,7 +6,7 @@ function setup(home=false,next=false){
  prepareRelay(home,next);
  resetReport(home,next);
  demo=null;remotePause=false;remoteVoice=null;
- stopVoice();stopBgm();stopUlt();zhuSeq=null;names=picks.map(n=>roster[n].name);if(!next){round=1;score=[0,0]}
+ stopVoice();stopBgm();stopUlt();stopHarryBgm();zhuSeq=null;names=picks.map(n=>roster[n].name);if(!next){round=1;score=[0,0]}
  players=[fighter(0),fighter(1)];clock=60;phase=home?'home':'intro';counter=1.65;paused=false;win=-1;
  if(next)restoreSurvivor();
  if(home)for(const p of players)if(p.lu)p.x=p.i?1066:374;
@@ -28,7 +28,7 @@ function botPlan(dt){
  const [o,p]=players,dist=Math.abs(o.x-p.x),forward=p.face===1?1:0,r=Math.random();
  const use=p.fish?p.hp<=120||clock<6&&p.hp<MAX_HP:p.claude?dist<350&&!o.dash:
   p.stun||p.block||(p.dragon?dist>265:dist<500);
- if(!p.specialSpent&&p.power>=100&&!buffed(p)&&use&&r<.68){requestSpecial(p);return}
+ if(!p.specialSpent&&p.power>=powerCap(p)&&!buffed(p)&&use&&r<.68){requestSpecial(p);return}
  if(shots.some(s=>s.i===0&&Math.abs(s.x-p.x)<430)){if(r<.6)aiTap=[2];else aiKeys=[3];return}
  if(o.action&&dist<285&&r<.38){aiKeys=[3];return}
  if(p.ride&&dist>260&&r<.52){aiTap=[4];return}
@@ -71,7 +71,7 @@ function update(dt){
  shake*=Math.exp(-12*dt);
  advanceFx(dt);
  if(phase==='home'){previewStep();return}
- if(phase==='ko'||phase==='result'){stopBgm();stopUlt()}
+ if(phase==='ko'||phase==='result'){stopBgm();stopUlt();stopHarryBgm()}
  if(phase==='result')return;
  bgmTick();
  if(zhuSeq&&line&&line.id===ZHU_SEQ[zhuSeq.i]){
@@ -83,6 +83,7 @@ function update(dt){
  }
  if(phase==='intro'){
   counter-=dt;if(counter<=0){phase='play';sound('go');counter=.54;
+   if(players.some(p=>p.harry))startHarryBgm('harryBgm');
    if(players.some(p=>p.pig)){try{startBgm('zhu');zhuSeq={i:0};say(ZHU_SEQ[0])}catch(e){zhuSeq=null}}
   }return
  }
@@ -135,6 +136,6 @@ function checkDuelEnd(){
   matchOver=closeDuel();
   finishRecord(duelWinner);
   for(const p of players){if(!p.yaru)p.shield=p.shieldTicks=0;p.dash=null;p.armor=p.rage=p.ride=0;p.pending=false;p.cry=-1}
-  if(line?.id!=='rider')stopVoice();stopBgm();stopUlt();phase='ko';counter=2.4;shots=[];clearKeys();sound('ko')
+  if(line?.id!=='rider')stopVoice();stopBgm();stopUlt();stopHarryBgm();phase='ko';counter=2.4;shots=[];clearKeys();sound('ko')
  }
 }

@@ -4,7 +4,7 @@ let remotePause=false,remoteVoice=null;
 function netSnap(){
  return {t:Math.round(tick*1000),ph:phase,ck:Math.round(clock*1000),ct:Math.round(counter*1000),
   report:phase==='result'?report:undefined,
-  sc:score,rd:round,wn:win,paused,voice:line?[line.id,Math.round(line.start*1000)]:null,bgm:bgmId,ult:ultId,rv:round>0,sk:Math.round(shake*100),
+  sc:score,rd:round,wn:win,paused,voice:line?[line.id,Math.round(line.start*1000)]:null,bgm:bgmId,ult:ultId,hb:hbId,rv:round>0,sk:Math.round(shake*100),
   p:players.map(q=>({hp:q.hp,pw:q.power,x:Math.round(q.x*10),y:Math.round(q.y*10),f:q.face,
    cast:q.cast,cry:Math.round(q.cry*1000),armor:q.armor,spent:q.specialSpent,combo:q.combo,link:q.link,
    form:q.form||undefined,revive:q.revive||undefined,scd:q.shieldClock||undefined,base:q.rocket,arr:q.arr,sh:q.shield,stt:q.shieldTicks,
@@ -40,6 +40,8 @@ function netApply(o,dt){
  // 大招音乐同样走快照：房主一停（回合结束把 ultId 清空），客机下一帧跟着停。
  if(o.ult&&o.ult!==ultId&&Object.hasOwn(voiceFiles,o.ult))startUlt(o.ult);
  if(!o.ult&&ultId)stopUlt();
+ if(o.hb==='harryBgm'&&!hbId)startHarryBgm(o.hb);
+ if(!o.hb&&hbId)stopHarryBgm();
  if(!remotePause)bgmTick();
  // 客机位置在相邻快照之间平滑过渡。
  const k=dt?Math.min(1,dt*40):1;

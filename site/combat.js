@@ -38,7 +38,7 @@ function fighter(i){
   cry:-1,bear:0,cast:0,ride:0,rage:0,armor:0,pending:false,specialSpent:false,
   x:i?1040:400,y:0,face:i?-1:1,dx:0,vy:0,walk:0,speed:0,hp:MAX_HP,trail:MAX_HP,...duoState(role),
   stun:0,block:0,guard:false,guardTime:0,flash:0,action:null,age:0,buffer:'',life:0,land:0,
-  guardHP:GUARD.max,guardDelay:0,broken:0,domeTouch:false,
+  guardHP:GUARD.max,guardDelay:0,broken:0,domeTouch:false,hitAt:-1,
   chain:0,combo:0,link:0,note:'',noteT:0};
 }
 function note(p,s,t=.5){p.note=s;p.noteT=t}
@@ -111,12 +111,13 @@ function advance(p,o,dt){
  p.x=clamp(p.x,116,W-116);
 }
 function strike(p,o,m,d,shotY){
- const a=moves[m],pulse=m==='pulse'||m==='pulseEnd',heavy=m==='wave'||m==='pulseEnd',bolt=m==='bolt'||m==='pulse',guard=o.guard&&o.face===-d,perfect=guard&&o.guardTime<.095&&!o.block;
+ const a=moves[m],pulse=m==='pulse'||m==='pulseEnd',heavy=m==='wave'||m==='pulseEnd',bolt=m==='bolt'||m==='pulse',guard=o.guard&&o.face===-d,perfect=guard&&o.guardTime<GUARD.perfectWindow&&!o.block;
  const pigMelee=p.pig&&m!=='bar'&&m!=='ram'&&m!=='rocket'&&m!=='missile';
- const base=guard?(perfect?0:pulse?(heavy?3:1):heavy?5:m==='punch'||bolt?0:2):(pigMelee?(p.sew?0:3):a.damage);
+ const raw=pigMelee?(p.sew?0:3):a.damage;
  const fire=p.rage>0&&!heavy&&!bolt;
- // 先计算格挡和狂暴伤害，再限制黑熊形态下能扣掉的体力。
- const incoming=base*(fire?RAGE.damage:1);
+ const full=raw*(fire?RAGE.damage:1);
+ // 普通格挡统一把伤害降到原来的一半；完美格挡仍然零伤害。
+ const incoming=guard?(perfect?0:full*.5):full;
  const damage=takeDamage(o,incoming,guard);
  const unstoppable=o.armor||o.dash;
  if(!unstoppable){
@@ -124,7 +125,15 @@ function strike(p,o,m,d,shotY){
  }
  if(guard){
   o.block=.15;changePower(o,perfect?18:7);note(o,perfect?'完美格挡':'格挡',.38);sound('block');
-  if(!perfect){
+  if(perfect){
+   // 完美格挡不耗槽，并把这一招原本伤害的 20% 反弹给攻击方。
+   const back=Math.round(raw*GUARD.reflect);
+   if(back>0){
+    const dealt=takeDamage(p,back);
+    note(p,'反弹 -'+dealt,.6);
+    sparks(p.x,ground-p.y-150,'#88faff',12,'ring',-d);
+   }
+  }else{
    o.guardDelay=GUARD.recoveryDelay;
    o.guardHP=Math.max(0,o.guardHP-(GUARD.cost[m]??12));
    if(!o.guardHP){

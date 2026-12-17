@@ -1,6 +1,5 @@
 
 'use strict';
-// 39、41 为旧动作和特写的保留位置，避免改变其他角色的资源编号。
 const files=[
  "assets/00.webp","assets/01.webp","assets/02.webp","assets/03.webp","assets/04.webp","assets/05.webp",
  "assets/06.webp","assets/07.webp","assets/08.webp","assets/09.webp","assets/10.webp","assets/11.webp",
@@ -8,11 +7,11 @@ const files=[
  "assets/18.webp","assets/19.webp","assets/20.webp","assets/21.webp","assets/22.webp","assets/23.webp",
  "assets/24.webp","assets/25.webp","assets/26.webp","assets/27.webp","assets/28.webp","assets/29.webp",
  "assets/30.webp","assets/31.webp","assets/32.webp","assets/33.webp","assets/34.webp","assets/35.webp",
- "assets/36.webp","assets/37.webp","assets/38.png",null,"assets/40.png",null,
+ "assets/36.webp","assets/37.webp","assets/38.webp?v=2","assets/39.webp?v=2","assets/40.webp?v=2","assets/41.webp?v=2",
  "assets/42.webp","assets/43.webp","assets/44.webp","assets/45.png","assets/46.png","assets/47.png",
  "assets/48.png","assets/49.png","assets/50.png"
 ];
-const voiceFiles={"zhu3":"audio/zhu3.mp3","zhu1":"audio/zhu1.mp3","zhu2":"audio/zhu2.mp3","zhu":"audio/zhu.mp3","rider":"audio/rider.mp3","riderUlt":"audio/rider-ult.m4a","harry":"audio/harry.mp3","fan":"audio/fan.mp3","wang":"audio/wang.mp3","join":"audio/join.mp3","special":"audio/special.mp3","win":"audio/win.mp3"};
+const voiceFiles={"zhu3":"audio/zhu3.mp3","zhu1":"audio/zhu1.mp3","zhu2":"audio/zhu2.mp3","zhu":"audio/zhu.mp3","rider":"audio/rider.mp3","riderUlt":"audio/rider-ult.m4a","harry":"audio/harry.mp3","harryBgm":"audio/harry-bgm.m4a","fan":"audio/fan.mp3","wang":"audio/wang.mp3","join":"audio/join.mp3","special":"audio/special.mp3","win":"audio/win.mp3"};
 const W=1440,H=810,ground=663,step=1/120,shoutCue=1.325,shoutLength=3.12;
 // 两套图集共用动作时序及判定。裁框最后一列是相对左边缘的支撑点。
 
@@ -27,10 +26,10 @@ const roster=[
  {name:'哈利·波特',skill:'呼神护卫',desc:'护体光罩 7 秒：格挡远程、击退近身，攻速 +20%、范围 +30%'},
  {name:'小勤',skill:'火箭推进器',desc:'沙坑微型火箭：7 发火箭弹 + 巨型追踪导弹，10 秒后警察到场逮捕'},
  {name:'小4k',skill:'冠能冲撞',desc:'召唤雅迪冠能电动车冲撞，78 伤害，冲刺免控但不免伤'},
- {name:'猪肠姜',skill:'缝纫机乐队',desc:'金条击退 7 点；吸血每 10 秒 -20 并回 20%；缝纫机充能 67 束缚 5 秒、每秒 -10'},
+ {name:'猪肠姜',skill:'缝纫机乐队',desc:'金条击退 7 点；吸血每 10 秒 -20 并回 20%（仅对六名学生生效）；缝纫机充能 67 束缚 5 秒、每秒 -10'},
  {name:'豆包',skill:'星链脉冲',desc:'三发共 52 伤害，末发获 5 秒护盾和 1.2 秒霸体'},
  {name:'大肥鱼',skill:'干饭时间',desc:'立即回血 40，8 秒内勾拳或踢击命中再回 20，最多 3 口，间隔 1 秒'},
- {name:'Claude',skill:'永久封禁',desc:'二连 +10、拳腿变招 +30、变招三连再 +10、完美格挡 +30、破防 +20。满 100 封禁 2 秒'}
+ {name:'Claude',skill:'永久封禁',desc:'二连 +10、拳腿变招 +30、变招三连再 +10、完美格挡 +30、破防 +20。满 50 封禁 2 秒'}
 ];
 let picks=[0,2],names=[];
 const colors=['#4ee9ff','#ff8545'],dark=['#105bd5','#da341f'];
@@ -54,6 +53,7 @@ const moves={
 };
 const reachFor=(p,m)=>moves[m].reach*(p.rage>0?RAGE.reach:1)*(p.dome>0?DOME.reach:1)+(p.form==='light'?YARU.reach:0);
 const buffed=p=>(p.bao&&(p.action==='wave'||p.shield>0))||!!p.dash||p.rage>0||p.bear>0||p.ride>0||p.dome>0||p.feast>0||p.stamp>0||p.reviewLock>0;
-const GUARD={max:100,breakSeconds:.65,recoveryDelay:1.5,regen:22,
+const powerCap=p=>p.claude?REVIEW.full:100;
+const GUARD={max:100,breakSeconds:.65,recoveryDelay:1.5,regen:22,perfectWindow:.085,reflect:.2,
  cost:{punch:12,hook:18,kick:25,air:22,wave:30,bolt:12,sweep:25,ram:60,
        pulse:12,pulseEnd:24,rocket:10,missile:30,bar:12}};

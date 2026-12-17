@@ -92,7 +92,7 @@ article p{margin:1cqw 0;line-height:1.65}
 #relay{left:77.7%;width:16%;border-color:#ffc456;color:#ffe598}
 #undoPair{left:40%;width:20%;top:83.6%;height:4%;font-size:1.35cqw;color:#e6deff}
 #undoPair:hover{color:#ffd351}
-body:has(main.relay) #netpanel,body:has(main.relay) button#netbtn{display:none!important}
+body:has(main.relay) button#netbtn:not(.on){display:none!important}
 main.finished #start{top:80%;height:8%}
 main.finished #choose.result{left:20%!important;top:81%;width:15%;height:6%}
 main.finished #mode{left:64%;top:81%;width:16%;height:6%}
@@ -134,8 +134,8 @@ main.finished #mode{left:64%;top:81%;width:16%;height:6%}
 <p><span class="relayRule"><em>车轮战</em>　60 秒一轮，胜者保留体力与能量。平局双方换人。</span><span class="matchRule"><em>先胜两局</em>　每人 200 体力，每局 60 秒，超时体力多者胜。</span>
 <span class="trainingRule"><em>训练</em>　按 T 配置陪练、生命和能量，按 R 重置站位。</span><br>
 <em>连续技</em>　直拳命中后快按拳或腿追击，跳起攻击可飞踢。<br>
-<em>格挡</em>　普通格挡消耗防御槽，清空后破防 0.65 秒。完美格挡不耗槽。<br>
-<em>恢复</em>　1.5 秒未消耗防御值后每秒回 22 点，破防结束时回满。<br>
+<em>格挡</em>　普通格挡减伤 50%，耗尽防御槽会破防 0.65 秒。<br>
+<em>完美格挡</em>　命中前 85 毫秒内格挡，免伤、不耗槽、反弹基础伤害的 20%。<br>
 <em>必杀</em>　满能量按 L 或 3，浮空时落地即放。2P 也可用小键盘。<br>
 <span class="relayRule"><em>次数</em>　每人仅一次必杀，奶龙和 Claude 除外。</span><span class="matchRule"><em>次数</em>　每人每回合一次，奶龙和 Claude 可再次蓄满释放。</span>
 <span class="trainingRule"><em>辅助</em>　F1 显示判定，F2 显示数据，F3 切换速度。</span><br>

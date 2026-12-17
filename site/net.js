@@ -213,7 +213,7 @@ function onMessage(d) {
       $('npRoleTip').textContent = '1P 房主 · J 拳 / K 腿 / L 必杀';
       $('npCopy').textContent = copyLabel;
       setState('等待对手加入…');
-      showRoom(true); startSnapLoop();
+      showRoom(true); startSnapLoop(); sync();
       toast('房间已创建 · 码 ' + code);
       break;
     case 'joined':
@@ -302,12 +302,14 @@ function onMessage(d) {
       draftSkin.splice(0, 2, ...(d.d.skins || [0, 0]));
       draft = d.d.p.slice();
       ready = d.d.r.slice();
+      teamDraft = d.d.team ? d.d.team.map(t => t.slice()) : null;
       if (!beforeSelect) beforeSelect = { paused: false, phase: 'home', tick: 0, line: 0 };
       if (phase !== 'select') { phase = 'select'; sync(); }
       else syncSelect();
       break;
     case 'selend':
       if (role !== 'guest' || phase !== 'select') break;
+      teamDraft = null;
       window.NETLAST = d.d || null;
       if (window.NETLAST) netApply(window.NETLAST);
       else _setup(true);
@@ -345,7 +347,7 @@ setInterval(() => {
   if (typeof phase === 'undefined') return;
   if (phase === 'select') {
     if (!selSent) { panel.classList.remove('show'); hint.classList.remove('show'); }
-    raw({ t: 'sel', d: { p: draft.slice(), skins: draftSkin.slice(), r: ready.slice() } });
+    raw({ t: 'sel', d: { p: draft.slice(), skins: draftSkin.slice(), r: ready.slice(), team: teamDraft ? teamDraft.map(t => t.slice()) : null } });
     selSent = true;
   } else if (selSent) {
     selSent = false;
@@ -366,7 +368,7 @@ function startSnapLoop() {
 
 /* ── 房主：开局通知（客机据此建角色）── */
 function matchPayload() {
-  return { picks: picks.slice(), skins: baoSkin.slice(), names: names.slice(), score: score.slice(), round: round };
+  return { picks: picks.slice(), skins: baoSkin.slice(), names: names.slice(), score: score.slice(), round: round, relay: relay ? { teams: relay.teams.map(t => t.slice()) } : null };
 }
 function sendMatchIfPlaying() {
   if (role !== 'host' || !peerIn) return;
@@ -393,6 +395,9 @@ function applyMatch(d) {
   picks = d.picks.slice();
   names = (d.names || picks.map(n => roster[n].name)).slice();
   bot = false;
+  // 车轮战的队伍随开局一起下发，客机只负责画阵容和战报。
+  relay = d.relay ? { teams: d.relay.teams.map(t => t.slice()), survivor: null } : null;
+  teamDraft = null;
   _setup(false);
   if (d.score) score = d.score.slice();
   if (d.round) round = d.round;

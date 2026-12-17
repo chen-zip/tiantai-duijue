@@ -3,10 +3,11 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const site = path.join(__dirname, '..', 'site');
-const output = path.resolve(__dirname, '..', '..', '天台对决-离线试玩版-v3.3-三好东.html');
+const output = path.resolve(__dirname, '..', '..', '天台对决-离线试玩版-v4-合并版.html');
 const read = file => fs.readFileSync(path.join(site, file), 'utf8');
 const types = {'.webp':'image/webp', '.png':'image/png', '.woff2':'font/woff2', '.mp3':'audio/mpeg', '.m4a':'audio/mp4'};
 function embed(file) {
+  file = file.split('?')[0]; // 浏览器缓存版本号不属于本地文件名。
   const type = types[path.extname(file)];
   if (!type) throw new Error('Unknown asset type ' + file);
   return 'data:' + type + ';base64,' + fs.readFileSync(path.join(site, file), 'base64');
@@ -24,7 +25,7 @@ const game = source
   .replace(/^const voiceFiles=.*;$/m, () => 'const voiceFiles=' + JSON.stringify(voices) + ';');
 
 const html = read('index.html')
-  .replace('</title>', ' · 离线试玩版 v3.3</title>')
+  .replace('</title>', ' · 离线试玩版 v4</title>')
   .replace('url(font.woff2)', () => 'url(' + embed('font.woff2') + ')')
   .replace('<link rel="stylesheet" href="practice.css">', () => '<style>\n' + read('practice.css') + '\n</style>')
   .replace(/<script async src="https:[^"]*workbuddy-analytics[^"]*"><\/script>/, '')

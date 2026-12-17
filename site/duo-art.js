@@ -50,8 +50,8 @@ function drawDuo(p){
 function duoMeter(p,pos,align){
  if(p.claude){
   const label=p.reviewLock?'冷却 '+(Math.ceil(p.reviewLock*step*10)/10).toFixed(1)+'s':
-   p.stamp?'审核中':p.power>=100?'可封禁':'违规 '+p.power;
-  text(label,pos(460),127,20,p.power>=100?gold:'#ffad7f',4,align,1);
+   p.stamp?'审核中':p.power>=REVIEW.full?'可封禁':'违规 '+p.power;
+  text(label,pos(460),127,20,p.power>=REVIEW.full?gold:'#ffad7f',4,align,1);
   if(p.reviewLock||p.stamp){
    const ratio=p.stamp?1-p.stamp/REVIEW.wind:p.reviewLock/(REVIEW.duration+REVIEW.cooldown);
    rect(Math.min(pos(166),pos(445)),122,279,12,'#372a48');
