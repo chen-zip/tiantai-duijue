@@ -83,7 +83,7 @@ function flameContact(p,m,dist){
 }
 function drawEnchant(p,k,floor){
  if(k!==3&&k!==4&&k!==13&&k!==15)return;
- const a=moves[p.action],t=Math.floor(tick*40)*.37;
+ const a=moveFor(p),t=Math.floor(tick*40)*.37;
  const fade=clamp(1-(p.age-a.end)/.060,0,1);
  if(!fade)return;
  const [x,h,arc,turn]=anchors[p.action],y=floor-h;
@@ -198,7 +198,7 @@ function drawLu(p){
  ctx.imageSmoothingEnabled=true;
  ctx.drawImage(img,x,y,w,h,left,top,width,height);
  ctx.restore();
- if(p.action&&phase==='play'&&(k===0||k===2||k===5)&&p.age<moves[p.action].end){
+ if(p.action&&phase==='play'&&(k===0||k===2||k===5)&&p.age<moveFor(p).end){
   const px=p.x+p.face*(k===0?182:229),py=top+height*(k===0?.31:k===2?.32:.7);
   for(let j=0;j<4;j++)rect(px-p.face*(100+j*20),py+j*12,p.face*(85+j*9),j%2?3:5,j%2?'#fff6d5af':b?'#ff9822bd':'#39dfffb0');
  }
@@ -350,7 +350,7 @@ function drawFan(p){
  ctx.imageSmoothingEnabled=true;
  ctx.drawImage(img,x,y,w,h,-Math.round(width*c),top,width,height);
  ctx.restore();
- if(!flying&&p.action&&phase==='play'&&(k===0||k===2||k===5)&&p.age<moves[p.action].end){
+ if(!flying&&p.action&&phase==='play'&&(k===0||k===2||k===5)&&p.age<moveFor(p).end){
   const px=p.x+p.face*(k===0?188:236),py=top+height*(k===0?.30:k===2?.36:.67);
   for(let j=0;j<4;j++)rect(px-p.face*(100+j*20),py+j*11,p.face*(85+j*9),j%2?3:5,j%2?'#fff7debc':'#64ffcaba');
  }

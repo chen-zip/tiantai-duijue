@@ -164,6 +164,12 @@ function tone(from,to,dur,vol,type='triangle',delay=0){
 }
 function sound(id){
  switch(id){
+  case 'tapHit':tone(260,76,.105,.66);tone(3500,850,.08,.5,'noise');break;
+  case 'kickHit':tone(172,45,.19,.83);tone(4400,410,.145,.62,'noise');break;
+  case 'hookHit':tone(144,32,.27,.93);tone(6300,210,.19,.71,'noise');break;
+  case 'airHit':tone(380,55,.28,.65,'triangle');tone(150,32,.23,.85);tone(4800,240,.23,.6,'noise');break;
+  case 'parry':tone(1020,1750,.16,.27,'triangle');tone(2040,2360,.28,.18,'triangle',.045);break;
+  case 'crack':tone(290,38,.32,.8);tone(7400,650,.3,.77,'noise');tone(1830,480,.2,.18,'square',.06);break;
   case 'boom':case 'hit':tone(190,36,.25,.95);tone(4900,280,.22,.72,'noise');if(id==='boom')tone(420,40,.58,.64,'sawtooth');break;
   case 'block':tone(1180,540,.19,.24,'square');tone(6200,800,.16,.4,'noise');break;
   case 'jab':case 'swish':tone(800,4900,id==='jab'?.16:.3,.39,'noise');break;

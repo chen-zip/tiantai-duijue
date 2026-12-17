@@ -39,7 +39,8 @@ function fighter(i){
   x:i?1040:400,y:0,face:i?-1:1,dx:0,vy:0,walk:0,speed:0,hp:MAX_HP,trail:MAX_HP,...duoState(role),
   stun:0,block:0,guard:false,guardTime:0,flash:0,action:null,age:0,buffer:'',life:0,land:0,
   guardHP:GUARD.max,guardDelay:0,broken:0,domeTouch:false,hitAt:-1,
-  chain:0,combo:0,link:0,note:'',noteT:0};
+  route:'',confirm:false,riposte:0,protect:0,launched:false,inputs:[],
+  normalHits:0,normalDamage:0,comboDamage:0,combo:0,link:0,note:'',noteT:0};
 }
 function note(p,s,t=.5){p.note=s;p.noteT=t}
 function changePower(p,by){
@@ -53,36 +54,48 @@ function advance(p,o,dt){
  const down=k=>cpu?aiKeys.includes(k):held.has(keys[p.i][k]);
  const tap=k=>cpu?aiTap.includes(k):pressed.has(keys[p.i][k]);
  const direction=Number(down(1))-Number(down(0));
- for(const k of ['stun','block','flash','life','land','chain','link','noteT','freeze','slow'])p[k]=Math.max(0,p[k]-dt);
+ for(const k of ['stun','block','flash','life','land','protect','riposte','link','noteT','freeze','slow'])p[k]=Math.max(0,p[k]-dt);
  p.trail=Math.max(p.hp,p.trail-MAX_HP*.20*dt);
  changePower(p,2.25*dt);
  if(p.dash){motorMove(p,dt);return}
- if(!p.link)p.combo=0;
- if(!p.life)p.buffer='';
+ if(!p.link&&p.combo)endChain(p);
+ if(!p.life&&p.buffer){p.buffer='';p.inputs.length=0}
  if(!p.action&&p.stun<=0&&p.block<=0&&p.freeze<=0)p.face=sign(o.x-p.x)||p.face;
  if(p.action){
   p.age+=dt*(p.bear>0?LU.speed:1)*(p.slow>0?.7:1)*(p.dome>0?DOME.speed:1);
-  if(p.age>=moves[p.action].total){p.action=null;p.age=0}
+  if(p.age>=moveFor(p).total){p.action=null;p.age=0}
  }
  const locked=p.ban||p.stamp;
  if((tap(4)||tap(5))&&!p.cuffed&&!p.broken&&!locked){
-  p.buffer=tap(5)?'kick':'punch';p.life=.155;
+  p.buffer=tap(5)?'kick':'punch';p.life=.18;
+ }else if(!p.buffer&&p.inputs.length){
+  p.buffer=p.inputs.shift();p.life=.18;
+ }
+ if(p.action==='kick'&&p.route==='JJK'&&p.confirm&&tap(2)&&!p.y&&!p.stun&&!p.freeze&&!p.broken){
+  p.action=null;p.vy=805;p.land=0;dust(p);sound('jump');
  }
  const free=!p.action&&!p.stun&&!p.block&&!p.freeze&&!p.broken&&!locked;
- p.guard=(free&&down(3)&&p.y===0)||p.block>0;
+ p.guard=(free&&down(3)&&p.y===0&&p.vy===0)||p.block>0;
  p.guardTime=p.guard?p.guardTime+dt:0;
- if(free&&!p.guard&&tap(2)&&p.y===0){
+ if(free&&!p.guard&&tap(2)&&p.y===0&&p.vy===0){
   p.vy=1025;p.land=0;dust(p);sound('jump')
  }
- const cancel=p.action==='punch'&&p.hit&&p.age>.175;
- if((free||cancel)&&p.buffer&&!p.guard){
+ const cancel=p.confirm&&!p.stun&&!p.freeze&&!p.broken&&(
+  (p.action==='punch'&&p.route==='J'&&p.age>=.15)||
+  (p.action==='hook'&&p.route==='JJ'&&p.age>=.18));
+ const counter=free&&p.guard&&p.riposte>0&&p.buffer==='punch'&&!p.ride;
+ if(p.buffer&&(counter||((free||cancel)&&!p.guard))){
   let m=p.buffer;p.buffer='';p.life=0;
-  if(p.ride)m=m==='punch'?'bolt':'sweep';
+  let route='';
+  if(counter){route='counter';m='hook';p.guard=false;p.guardTime=0}
+  else if(p.ride)m=m==='punch'?'bolt':'sweep';
  else if(p.y>0||p.vy>0){p.airInput=m;m='air'}
-  if(m==='punch'&&p.chain>0)m='hook';
-  p.chain=m==='punch'?.5:0;
+  else if(cancel){
+   route=p.route+(m==='punch'?'J':'K');
+   if(m==='punch')m='hook';
+  }else if(m==='punch')route='J';
   if(report&&basicMoves.has(m))report[p.i].attempts++;
-  p.action=m;p.hit=false;p.age=0;
+  p.route=route;p.action=m;p.hit=p.confirm=false;p.age=p.riposte=0;
   if(p.sew&&(m==='punch'||m==='kick'||m==='hook'))sewCharge(p);
   if(m==='bolt')tone(530,740,.09,.10,'triangle');
   else{
@@ -106,25 +119,31 @@ function advance(p,o,dt){
  p.x+=(p.speed+p.dx)*dt;p.dx*=Math.exp(-6.7*dt);
  if(p.y>0||p.vy!==0){
   p.vy-=2300*dt;p.y+=p.vy*dt;
-  if(p.y<=0){p.y=p.vy=0;p.land=.088;dust(p);if(p.action==='air')p.action=null}
+  if(p.y<=0){p.y=p.vy=0;p.launched=false;p.land=.088;dust(p);if(p.action==='air')p.action=null}
  }
  p.x=clamp(p.x,116,W-116);
 }
 function strike(p,o,m,d,shotY){
- const a=moves[m],pulse=m==='pulse'||m==='pulseEnd',heavy=m==='wave'||m==='pulseEnd',bolt=m==='bolt'||m==='pulse',guard=o.guard&&o.face===-d,perfect=guard&&o.guardTime<GUARD.perfectWindow&&!o.block;
+ const normal=isNormal(m),route=normal?p.route:'';
+ if(normal&&o.protect>0)return;
+ const a=moveFor(p,m),pulse=m==='pulse'||m==='pulseEnd',heavy=m==='wave'||m==='pulseEnd',bolt=m==='bolt'||m==='pulse',guard=o.guard&&o.face===-d,perfect=guard&&o.guardTime<GUARD.perfectWindow&&!o.block;
  const pigMelee=p.pig&&m!=='bar'&&m!=='ram'&&m!=='rocket'&&m!=='missile';
  const raw=pigMelee?(p.sew?0:3):a.damage;
  const fire=p.rage>0&&!heavy&&!bolt;
  const full=raw*(fire?RAGE.damage:1);
  // 普通格挡统一把伤害降到原来的一半；完美格挡仍然零伤害。
- const incoming=guard?(perfect?0:full*.5):full;
+ const incoming=guard?(perfect?0:full*.5):normal&&p.normalHits>=3?Math.round(full*.8):full;
  const damage=takeDamage(o,incoming,guard);
  const unstoppable=o.armor||o.dash;
+ let kind=normal?m:heavy||['ram','missile','sweep'].includes(m)?'special':'hit';
  if(!unstoppable){
   o.dx=d*(guard&&m==='sweep'?moves.kick.push:a.push)*(guard?.44:1);o.speed=0;
  }
  if(guard){
-  o.block=.15;changePower(o,perfect?18:7);note(o,perfect?'完美格挡':'格挡',.38);sound('block');
+  endChain(p);
+  kind=perfect?'parry':'block';
+  o.block=perfect?.065:.15;o.riposte=.32;changePower(o,perfect?18:7);
+  note(o,perfect?'完美格挡':'格挡',.38);
   if(perfect){
    // 完美格挡不耗槽，并把这一招原本伤害的 20% 反弹给攻击方。
    const back=Math.round(raw*GUARD.reflect);
@@ -137,34 +156,47 @@ function strike(p,o,m,d,shotY){
    o.guardDelay=GUARD.recoveryDelay;
    o.guardHP=Math.max(0,o.guardHP-(GUARD.cost[m]??12));
    if(!o.guardHP){
-    o.guard=false;o.guardTime=o.block=o.life=o.link=o.combo=o.chain=0;
-    o.broken=o.stun=GUARD.breakSeconds;o.buffer='';o.pending=false;
-    note(o,'破防！',o.broken);sound('boom');shake=Math.max(shake,12);
-    sparks(o.x,ground-o.y-165,'#ff633f',26,'ring',d);
+    endChain(o);kind='break';
+    o.guard=false;o.guardTime=o.block=o.life=o.riposte=0;
+    o.broken=o.stun=GUARD.breakSeconds;o.buffer='';o.inputs.length=0;o.pending=false;
+    note(o,'破防！',o.broken);
    }
   }
-  if(perfect&&!heavy&&!bolt&&!p.armor&&!p.dash){p.action=null;p.stun=.27;p.dx=-d*390;p.chain=0}
+  if(perfect&&!heavy&&!bolt&&!p.armor&&!p.dash){p.action=null;p.stun=.27;p.dx=-d*390;p.buffer='';p.inputs.length=0}
  }else if(unstoppable){
   note(o,o.dash?'免控':'霸体',.28);
-  changePower(o,damage*.97);sound('block')
+  changePower(o,damage*.97);
  }else{
-  o.action=null;o.stun=Math.max(o.broken,a.stun);o.flash=.098;o.chain=0;o.combo=0;o.link=0;o.buffer='';o.noteT=0;
+  endChain(o);
+  o.action=null;o.stun=Math.max(o.broken,a.stun);o.flash=.098;o.riposte=0;o.buffer='';o.inputs.length=0;o.noteT=0;
   if(m==='sweep')sweepImpact(o,d);
-  p.combo++;p.link=.78;
-  // 近战、飞行物和被动攻击都可能同帧互击，双方受击后同时断连。
+  p.combo++;p.link=.78;p.comboDamage+=damage;
+  if(heavy)o.vy=380;
+  if(normal){
+   p.confirm=true;p.normalHits++;p.normalDamage+=damage;
+   if(o.launched||p.normalDamage>=45){
+    // 追空仅限一次，普攻保护不拦截必杀或被动伤害。
+    o.launched=false;o.protect=.36;o.stun=.105;o.dx=d*1120;o.vy=180;
+    p.confirm=false;note(o,'连击保护',.36);
+   }else if(route==='JJK'){
+    o.vy=670;o.launched=true;note(o,'浮空',.36);
+   }else if(m==='hook'&&route!=='JJ'){
+    o.vy=290;
+    if(route==='counter')note(p,'防反',.38);
+   }
+  }
   o.hitAt=tick;
-  if(p.hitAt===tick)p.combo=p.link=o.combo=o.link=0;
-  if(heavy||m==='hook')o.vy=heavy?380:290;
-  changePower(o,damage*.97);sound(heavy?'boom':'hit')
+  if(p.hitAt===tick){endChain(p);endChain(o)}
+  changePower(o,damage*.97);
  }
  if(!heavy&&!pulse)changePower(p,guard?6:14);
  recordStrike(p,o,m,guard,perfect,damage);
  duoHit(p,o,m,guard,perfect,damage);
- shake=Math.max(shake,guard?3:heavy?16:8);freeze=Math.max(freeze,guard?.033:heavy?.125:.063);
  if(!p.dash&&!bolt&&!pulse&&(o.x<134||o.x>W-134))p.dx=-d*(heavy?610:345);
  const height=fire?flameContact(p,m,Math.abs(o.x-p.x)-73):a.level;
  const atY=shotY??ground-clamp(p.y+height,o.y+75,o.y+310);
- sparks(o.x-d*73,atY,o.armor?gold:guard?'#88faff':heavy?colors[p.i]:fire?'#ff5918':'#ffbc3e',guard?9:heavy?38:fire?27:19,guard||o.armor?'ring':'hit',d)
+ if(!o.hp&&kind==='special')kind='finish';
+ impact(kind,o.x-d*73,atY,d,damage,o.armor?gold:fire&&!guard?'#ff5918':'');
 }
 function collision(){
  const [a,b]=players;
@@ -184,7 +216,7 @@ function collision(){
    e2.speed=0;
    if(!g.domeTouch){
     g.domeTouch=true;e2.dx=dir*620;
-    if(e2.action&&e2.age<moves[e2.action].wind)e2.action=null;
+    if(e2.action&&e2.age<moveFor(e2).wind)e2.action=null;
     sparks(e2.x,ground-e2.y-150,'#b8ffd9',12,'ring',dir);
    }
   }
@@ -192,18 +224,18 @@ function collision(){
  let events=[];
  for(let p of players){
   const o=players[1-p.i],r=o.rocket;
-  if(r&&!r.dead&&p.action&&p.action!=='wave'&&p.action!=='bolt'&&!p.hit&&p.age>=moves[p.action].wind&&p.age<=moves[p.action].end){
+  if(r&&!r.dead&&p.action&&p.action!=='wave'&&p.action!=='bolt'&&!p.hit&&p.age>=moveFor(p).wind&&p.age<=moveFor(p).end){
    const rdx=(r.x-p.x)*p.face;
-   if(rdx>=-34&&rdx<=(p.form==='light'?reachFor(p,p.action):moves[p.action].reach)+60){
-    r.hp-=moves[p.action].damage*(p.form==='dark'?3:1);p.hit=true;
+   if(rdx>=-34&&rdx<=(p.form==='light'?reachFor(p,p.action):moveFor(p).reach)+60){
+    r.hp-=moveFor(p).damage*(p.form==='dark'?3:1);p.hit=true;
     sparks(r.x,ground-70,'#ffd24a',12,'hit',p.face);sound('hit');
-    changePower(p,moves[p.action].damage*.6);
+    changePower(p,moveFor(p).damage*.6);
     if(r.hp<=0){r.dead=true;sparks(r.x,ground-80,'#ff7038',36,'boom',p.face);shake=16;sound('boom');note(o,'火箭被摧毁！',1.1)}
    }
   }
  }
  for(let p of players){
-  const o=players[1-p.i],m=p.action,move=moves[m];
+  const o=players[1-p.i],m=p.action,move=moveFor(p);
   if(!m||m==='wave'||m==='bolt'||p.hit||p.age<move.wind||p.age>move.end)continue;
   const dx=(o.x-p.x)*p.face,dy=p.y+move.level-o.y;
   if(dx>=-18&&dx<=reachFor(p,m)&&dy>15&&dy<(m==='air'?370:340)){events.push([p,o,m,p.face]);p.hit=true}

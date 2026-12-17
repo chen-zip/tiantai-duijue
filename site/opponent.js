@@ -37,7 +37,7 @@ function planDrill(dt){
   return;
  }
  if(p.action){
-  if(attack&&p.action==='punch'&&p.hit&&p.age>.17)aiTap=[5];
+  if(attack&&p.action==='punch'&&p.confirm&&p.age>.17)aiTap=[5];
   return;
  }
  if(m==='special'?(p.claude&&dist>REVIEW.radius-60):dist>reachFor(p,m)-32){aiKeys=[forward];return}
@@ -57,7 +57,7 @@ function observe(o,p){
  }
  for(const r of rockets)if(r.owner===o.i)
   impact=Math.min(impact,(Math.abs(p.x-r.x)-(r.big?88:56))/Math.max(250,Math.abs(r.vx)));
- return {x:o.x,y:o.y,vy:o.vy,speed:o.speed,action:o.action,age:o.age,hit:o.hit,
+ return {x:o.x,y:o.y,vy:o.vy,speed:o.speed,action:o.action,route:o.route,age:o.age,hit:o.hit,
   reach:o.action?reachFor(o,o.action):0,guard:o.guard,guardTime:o.guardTime,guardHP:o.guardHP,
   stun:Math.max(o.stun,o.freeze,o.broken,o.pin,o.ban*step),armor:o.armor>0,dash:!!o.dash,
   rage:o.rage,dome:o.dome,bear:o.bear,slow:o.slow,impact};
@@ -89,7 +89,7 @@ function planDuel(dt,level){
  }
  brain.attack=o.action;brain.age=o.age;
  brain.guards=brain.guards*.96+(o.guard?.04:0);
- const a=moves[o.action],rate=(o.bear?LU.speed:1)*(o.dome?DOME.speed:1)*(o.slow?.7:1);
+ const a=moveFor(o),rate=(o.bear?LU.speed:1)*(o.dome?DOME.speed:1)*(o.slow?.7:1);
  const eta=a?(a.wind-o.age)/rate-ageDelay:Infinity;
  const exposure=a?(a.total-o.age)/rate-ageDelay:0;
  const threat=a&&!o.hit&&o.reach>0&&o.action!=='bolt'&&dist<o.reach+44&&
@@ -119,7 +119,7 @@ function planDuel(dt,level){
   return
  }
  if(p.action){
-  if(p.action==='punch'&&p.hit&&!brain.followed&&p.age>.16){
+  if(p.action==='punch'&&p.confirm&&!brain.followed&&p.age>.16){
    brain.followed=true;
    if(Math.random()<cfg.combo)aiTap=[dist<202&&!o.guard&&!p.claude?4:5];
   }

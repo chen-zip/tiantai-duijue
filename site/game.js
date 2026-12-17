@@ -48,10 +48,24 @@ const moves={
  punch:{wind:.085,end:.18,total:.345,reach:235,damage:7,push:345,stun:.24,level:251},
  hook:{wind:.11,end:.23,total:.43,reach:215,damage:10,push:560,stun:.32,level:240},
  kick:{wind:.185,end:.32,total:.565,reach:300,damage:13,push:715,stun:.35,level:219},
- air:{wind:.08,end:.34,total:.45,reach:252,damage:11,push:520,stun:.31,level:108},
+ air:{wind:.08,end:.34,total:.45,reach:252,damage:15,push:520,stun:.31,level:108},
  wave:{wind:.29,end:.44,total:.71,damage:24,push:1030,stun:.51,level:173}
 };
-const reachFor=(p,m)=>moves[m].reach*(p.rage>0?RAGE.reach:1)*(p.dome>0?DOME.reach:1)+(p.form==='light'?YARU.reach:0);
+// 路线沿用角色原有的拳、勾拳、踢腿动作。只有命中对手才开放取消。
+const routes={
+ JJ:{...moves.hook,reach:248,push:275},
+ JJJ:{...moves.hook,reach:256,damage:9,push:800},
+ JK:{...moves.kick,wind:.145,damage:12},
+ JJK:{...moves.kick,wind:.145,damage:11,push:245,stun:.46},
+ counter:{...moves.hook,wind:.095,reach:270,damage:12,push:650}
+};
+const moveFor=(p,m=p.action)=>p.action===m&&routes[p.route]||moves[m];
+const isNormal=m=>['punch','hook','kick','air'].includes(m);
+function endChain(p){
+ p.combo=p.link=p.comboDamage=p.normalHits=p.normalDamage=0;
+ p.confirm=false;
+}
+const reachFor=(p,m)=>moveFor(p,m).reach*(p.rage>0?RAGE.reach:1)*(p.dome>0?DOME.reach:1)+(p.form==='light'?YARU.reach:0);
 const buffed=p=>(p.bao&&(p.action==='wave'||p.shield>0))||!!p.dash||p.rage>0||p.bear>0||p.ride>0||p.dome>0||p.feast>0||p.stamp>0||p.reviewLock>0;
 const powerCap=p=>p.claude?REVIEW.full:100;
 const GUARD={max:100,breakSeconds:.65,recoveryDelay:1.5,regen:22,perfectWindow:.085,reflect:.2,

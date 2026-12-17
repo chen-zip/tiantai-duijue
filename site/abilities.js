@@ -81,7 +81,7 @@ function beginRide(p){
 function endSpell(p){
  // 到时恢复常态。已离手的魔法弹仍沿自己的轨迹飞行。
  if(p.action==='bolt'||p.action==='sweep'){p.action=null;p.age=0}
- p.chain=0;
+ p.confirm=false;
  if(!p.y){dust(p);p.land=.09}
  sparks(p.x,ground-p.y-170,FAN.mint,11,'ring',p.face);
  tone(784,294,.28,.16,'triangle');
@@ -153,10 +153,10 @@ function startSpecial(p){
   if(report)report[p.i].specials++;
   p.specialSpent=!p.dragon&&!p.claude&&!(training&&practice.repeatSpecial);
   p.power=training&&practice.energy?powerCap(p):0;p.armor=ARMOR_TICKS;
-  o.combo=o.link=0;
+  endChain(o);
  }
- p.pending=false;p.guard=p.hit=false;
- p.stun=p.block=p.guardTime=p.flash=p.dx=p.vy=p.speed=p.age=p.chain=p.life=p.noteT=0;
+ p.pending=false;p.guard=p.hit=p.confirm=false;p.route='';p.riposte=0;p.inputs.length=0;
+ p.stun=p.block=p.guardTime=p.flash=p.dx=p.vy=p.speed=p.age=p.life=p.noteT=0;
  p.face=sign(o.x-p.x)||p.face;
  p.buffer='';p.action=null;
  sound('charge');

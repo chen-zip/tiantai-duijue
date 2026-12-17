@@ -154,6 +154,19 @@ function shoutBanner(t,who,role){
 function effect(e){
  const a=e.t/e.ttl;ctx.save();ctx.globalAlpha=1-a*a;ctx.translate(e.x,e.y);
  if(e.type==='spark'){ctx.rotate(Math.atan2(e.vy,e.vx));rect(0,0,e.size*2.5,e.size,e.color)}
+ if(e.type==='damage'){
+  ctx.globalAlpha=clamp((1-a)*4,0,1);
+  const size=(e.amount>=20?48:34)+Math.max(0,1-a*6)*9;
+  text('−'+e.amount,0,-88*a,size,e.color,7,'center',2);
+ }
+ if(e.type==='shock'){
+  ctx.strokeStyle=e.color;ctx.lineWidth=9*(1-a);ctx.globalAlpha=1-a;
+  ctx.beginPath();ctx.arc(0,0,36+124*Math.sqrt(a),0,Math.PI*2);ctx.stroke();
+ }
+ if(e.type==='shard'){
+  ctx.rotate(a*8+e.vx);poly([-10,-9,8,-4,12,18,-6,7],e.color);
+  poly([-10,-9,8,-4,-3,2],'#fff3d2');
+ }
  if(e.type==='dust'){ctx.globalAlpha=.38*(1-a);rect(0,0,e.size*2,e.size,'#ffeac3')}
  if(e.type==='hit'){
   for(let j=0;j<2;j++){
@@ -238,7 +251,12 @@ function hud(p){
   const label=p.shield>0?'霸体 '+(Math.ceil(p.armor*step*10)/10).toFixed(1)+'s':'霸体';
   text(label,pos(478),127,24,gold,6,sideAlign,1)
  }
- if(p.combo>1&&p.link>0&&phase==='play')text(p.combo+' HIT!',pos(58),buffed(p)?246:201,46,gold,9,sideAlign,3);
+ if(p.combo>1&&p.link>0&&phase==='play'){
+  const y=buffed(p)?247:202;
+  const rank=p.combo>=6?'极致':p.combo>=4?'精彩':p.combo>=3?'漂亮':'';
+  text(p.combo+' HIT  '+rank,pos(58),y,39,gold,8,sideAlign,2);
+  text(Math.round(p.comboDamage*10)/10+' 伤害',pos(58),y+37,24,paper,5,sideAlign,1);
+ }
 }
 function vs(){
  ctx.save();ctx.translate(720,459);ctx.scale(.89,.89);ctx.transform(1,-.075,-.20,1,0,0);
@@ -277,7 +295,12 @@ function controls(){
 function draw(){
  if(phase==='select'){drawSelect();return}
  if(phase==='result'&&report){drawReport();return}
- ctx.save();if(shake>.5)ctx.translate(Math.round(Math.sin(tick*172)*Math.min(10,shake)),Math.round(Math.cos(tick*230)*Math.min(6,shake*.55)));
+ ctx.save();
+ if(shakeOn&&shake>.5){
+  const power=Math.min(16,shake),zoom=1+Math.max(0,power-9)/700;
+  ctx.translate(720+Math.round(Math.sin(tick*172)*power),405+Math.round(Math.cos(tick*230)*power*.55));
+  ctx.scale(zoom,zoom);ctx.translate(-720,-405);
+ }
  ctx.drawImage(sprites[2],-10,-6,1460,822);
  rect(-10,-10,1460,210,grad(0,200,'#110a32bd','#120b3022','#120b3000'));
  rect(-10,555,1460,270,grad(555,235,'#160d2d00','#160d2d44','#10071cf5'));

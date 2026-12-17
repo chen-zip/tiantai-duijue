@@ -10,13 +10,21 @@ function setup(home=false,next=false){
  players=[fighter(0),fighter(1)];clock=60;phase=home?'home':'intro';counter=1.65;paused=false;win=-1;
  if(next)restoreSurvivor();
  if(home)for(const p of players)if(p.lu)p.x=p.i?1066:374;
- freeze=shake=0;shots=[];rockets=[];fx=[];clearKeys();
+ freeze=shake=0;recentHits=[];remoteSeq=0;shots=[];rockets=[];fx=[];clearKeys();
  resetCpu();
  if(training)resetPractice(next);
  if(!home){sound('ready');if(!next&&players.some(p=>p.lu))say('join')}
 }
+// 同一网络包或命中停顿里可能收到多次点按，拳脚按顺序缓冲。
+function pressKey(code){
+ const p=players.find(q=>keys[q.i][4]===code||keys[q.i][5]===code);
+ if(!p){pressed.add(code);return}
+ if(p.inputs.length<3&&!p.cuffed&&!p.broken&&!p.dash&&!p.pin&&!players.some(q=>q.cast))
+  p.inputs.push(keys[p.i][4]===code?'punch':'kick');
+}
 function clearKeys(){
  held.clear();pressed.clear();
+ for(const p of players||[])p.inputs.length=0;
  if(typeof NETKEYS!=='undefined')for(const k of NETKEYS)held.add(k);
 }
 
@@ -39,7 +47,7 @@ function botPlan(dt){
 }
 
 function advanceFx(dt){
- fx=fx.filter(s=>{s.t+=dt;if(s.vx!==undefined){s.x+=s.vx*dt;s.y+=s.vy*dt;if(s.type==='spark')s.vy+=900*dt}return s.t<s.ttl});
+ fx=fx.filter(s=>{s.t+=dt;if(s.vx!==undefined){s.x+=s.vx*dt;s.y+=s.vy*dt;if(s.type==='spark'||s.type==='shard')s.vy+=900*dt}return s.t<s.ttl});
 }
 function update(dt){
  if(paused){
@@ -53,7 +61,7 @@ function update(dt){
   if(remotePause){
    tick-=dt;
    if(bgmGain&&ac)bgmGain.gain.setTargetAtTime(0,ac.currentTime,.1)
-  }else advanceFx(dt);
+  }else if(!NETLAST?.stop)advanceFx(dt);
   return;
  }
  for(const p of players){
@@ -88,6 +96,7 @@ function update(dt){
   }return
  }
  if(phase==='ko'){
+  if(counter>2.12)dt*=.55;
   counter-=dt;
   for(let p of players){
    p.y=Math.max(0,p.y-625*dt);
@@ -114,7 +123,7 @@ function update(dt){
   if(banner&&p.role!==banner.role&&!p.dragon)continue;
   startSpecial(p);
  }
- if(banner){pressed.clear();return}
+ if(banner){pressed.clear();for(const p of players)p.inputs.length=0;return}
  counter-=dt;
  for(let p of players)advance(p,players[1-p.i],dt);
  pressed.clear();

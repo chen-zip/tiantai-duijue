@@ -77,7 +77,7 @@ function issueBan(p,o){
  p.reviewLock=REVIEW.duration+REVIEW.cooldown;
  o.ban=REVIEW.duration;o.pending=false;
  o.action=o.review=null;o.buffer='';o.guard=false;
- o.block=o.guardTime=o.speed=o.dx=o.combo=o.link=o.life=o.chain=o.noteT=0;
+ o.block=o.guardTime=o.speed=o.dx=o.life=o.riposte=o.noteT=0;endChain(o);o.inputs.length=0;
  shake=13;sparks(o.x,ground-o.y-150,'#ff6855',24,'ring',p.face);
  duoSound(false);
 }

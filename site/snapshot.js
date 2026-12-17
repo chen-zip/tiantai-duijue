@@ -1,12 +1,44 @@
 'use strict';
 // ── 联机：状态快照与还原（房主算，客机收）──
 let remotePause=false,remoteVoice=null;
+// 停顿秒数、镜头幅度、主色、粒子数、音效
+const impacts={
+ punch:[.045,3,'#fff9ec',10,'tapHit'],kick:[.075,6,'#ffde42',17,'kickHit'],
+ hook:[.09,9,'#ff8b30',21,'hookHit'],air:[.1,10,'#fff292',22,'airHit'],
+ block:[.033,2,'#89eaff',7,'block'],parry:[.08,4,'#52dfff',16,'parry'],
+ break:[.115,12,'#ff6049',29,'crack'],hit:[.063,6,'#ffc64a',14,'hit'],
+ special:[.13,14,'#ff9c30',32,'boom'],finish:[.18,16,'#ffdb42',42,'boom']
+};
+let hitSeq=0,remoteSeq=0,recentHits=[],shakeOn=true;
+try{shakeOn=localStorage.getItem('duelShake')!=='off'}catch{}
+function impact(kind,x,y,d,damage,tint){
+ const [pause,power,,,sfx]=impacts[kind];
+ shake=Math.max(shake,power);freeze=Math.max(freeze,pause);sound(sfx);
+ const hit=[++hitSeq,kind,Math.round(x),Math.round(y),d,Math.round(damage*10)/10,tint];
+ recentHits.push({hit,t:tick});recentHits=recentHits.slice(-5);
+ hitVisual(hit);
+}
+function hitVisual([id,kind,x,y,d,amount,tint]){
+ const spec=impacts[kind];
+ if(!spec)return;
+ const color=tint||spec[2],ring=kind==='block'||kind==='parry';
+ sparks(x,y,color,spec[3],ring?'ring':'hit',d);
+ if(kind==='break'||kind==='parry'||kind==='air'||spec[1]>=14)
+  fx.push({type:'shock',x,y,color,t:0,ttl:.29,d});
+ if(kind==='break')for(let j=0;j<9;j++){
+  const a=j*Math.PI*2/9;
+  fx.push({type:'shard',x,y,color,t:0,ttl:.43,vx:Math.cos(a)*325,vy:Math.sin(a)*380-130});
+ }
+ if(amount)fx.push({type:'damage',x:clamp(x+96*d,55,W-55),y:Math.max(265,y-48),
+  color,t:0,ttl:.58,d,amount});
+}
 function netSnap(){
  return {t:Math.round(tick*1000),ph:phase,ck:Math.round(clock*1000),ct:Math.round(counter*1000),
+  imp:recentHits.filter(e=>tick-e.t<.52).map(e=>e.hit),stop:freeze>0,
   report:phase==='result'?report:undefined,
   sc:score,rd:round,wn:win,paused,voice:line?[line.id,Math.round(line.start*1000)]:null,bgm:bgmId,ult:ultId,hb:hbId,rv:round>0,sk:Math.round(shake*100),
   p:players.map(q=>({hp:q.hp,pw:q.power,x:Math.round(q.x*10),y:Math.round(q.y*10),f:q.face,
-   cast:q.cast,cry:Math.round(q.cry*1000),armor:q.armor,spent:q.specialSpent,combo:q.combo,link:q.link,
+   cast:q.cast,cry:Math.round(q.cry*1000),armor:q.armor,spent:q.specialSpent,combo:q.combo,link:q.link,cd:q.comboDamage,rt:q.route,
    form:q.form||undefined,revive:q.revive||undefined,scd:q.shieldClock||undefined,base:q.rocket,arr:q.arr,sh:q.shield,stt:q.shieldTicks,
    ban:q.ban,stamp:q.stamp,lock:q.reviewLock,meal:q.feast,bowls:q.bowls,pop:q.healPop,hv:q.healValue,
    a:q.action,ag:Math.round(q.age*1000),st:Math.round(q.stun*100),fz:Math.round(q.freeze*100),
@@ -25,6 +57,7 @@ function netApply(o,dt){
  clock=o.ck/1000;counter=o.ct/1000;
  if(o.sc)score=o.sc.slice();if(o.rd)round=o.rd;if(o.wn!==undefined)win=o.wn;
  if(o.sk!==undefined)shake=o.sk/100;
+ for(const hit of o.imp||[])if(hit[0]>remoteSeq){remoteSeq=hit[0];hitVisual(hit)}
  remotePause=!!o.paused;
  // 每条配音按房主开始时间去重，丢帧后从对应进度继续。
  const cue=o.voice?o.voice.join('/'):null;
@@ -47,9 +80,9 @@ function netApply(o,dt){
  const k=dt?Math.min(1,dt*40):1;
  for(let i=0;i<players.length&&i<o.p.length;i++){
   const d=o.p[i],p=players[i];
-  if(d.hp<p.hp&&d.fl>0)sparks(p.x,ground-p.y-155,colors[1-i],12,'hit',-p.face);
+  if(!o.imp&&d.hp<p.hp&&d.fl>0)sparks(p.x,ground-p.y-155,colors[1-i],12,'hit',-p.face);
   p.cast=d.cast||0;p.cry=(d.cry??-1000)/1000;p.armor=d.armor||0;p.specialSpent=!!d.spent;
-  p.combo=d.combo||0;p.link=d.link||0;p.form=d.form||null;p.revive=!!d.revive;p.shieldClock=d.scd||0;
+  p.route=d.rt||'';p.comboDamage=d.cd||0;p.combo=d.combo||0;p.link=d.link||0;p.form=d.form||null;p.revive=!!d.revive;p.shieldClock=d.scd||0;
   p.ban=d.ban||0;p.stamp=d.stamp||0;p.reviewLock=d.lock||0;p.feast=d.meal||0;
   p.bowls=d.bowls||0;p.healPop=d.pop||0;p.healValue=d.hv||0;
   p.rocket=d.base||null;p.arr=d.arr||null;p.shield=d.sh||0;p.shieldTicks=d.stt||0;

@@ -110,9 +110,19 @@ for(let [id,fn] of Object.entries({start,mode,relay:openRelay,undoPair,choose:en
  $(id).onclick=()=>{if(!loaded)return;unlock();$(id).blur();fn()}
 }
 const valid=keys.flat(),aliases={Numpad1:'Digit1',Numpad2:'Digit2',Numpad3:'Digit3',NumpadEnter:'Enter'};
+function syncShake(){
+ $('shake').textContent='震屏 '+(shakeOn?'开':'关')+'  Z';
+}
+function toggleShake(){
+ shakeOn=!shakeOn;
+ try{localStorage.setItem('duelShake',shakeOn?'on':'off')}catch{}
+ syncShake();
+}
+$('shake').onclick=toggleShake;syncShake();
 window.addEventListener('keydown',e=>{
  if(!loaded||e.altKey||e.ctrlKey||e.metaKey)return;
  let k=aliases[e.code]||e.code;
+ if(k==='KeyZ'){e.preventDefault();if(!e.repeat)toggleShake();return}
  if(practiceKey(e,k))return;
  if(k==='KeyR'&&phase==='home'||k==='Backspace'&&teamDraft){
   e.preventDefault();if(!e.repeat){unlock();if(k==='KeyR')openRelay();else undoPair()}return;
@@ -130,7 +140,7 @@ window.addEventListener('keydown',e=>{
  else if((k==='KeyL'||k==='Digit3')&&phase==='home')previewSpecial(Number(k==='Digit3'));
  else if(k==='Enter'||k==='Space')start();
  else if(!paused&&(phase==='intro'||phase==='play')){
-  held.add(k);if(phase==='play'){pressed.add(k);if(training)recordKey(k)}
+  held.add(k);if(phase==='play'){pressKey(k);if(training)recordKey(k)}
  }
 });
 window.addEventListener('keyup',e=>{baoKey(e.code,false);held.delete(aliases[e.code]||e.code)});

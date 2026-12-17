@@ -268,7 +268,7 @@ function onMessage(d) {
         for (const k of next) {
           if (prev.has(k)) continue;
           held.add(k);
-          if (typeof phase !== 'undefined' && phase === 'play') pressed.add(k);
+          if (typeof phase !== 'undefined' && phase === 'play' && !paused) pressKey(k);
           if (typeof phase !== 'undefined' && phase === 'select') guestSelectKey(k);
         }
       }
@@ -456,7 +456,7 @@ $('npCopy').onclick = async () => {
   $('npCopy').textContent = localOnly ? '✔ 房间码已复制' : '✔ 链接已复制';
   setTimeout(() => { $('npCopy').textContent = copyLabel; }, 1600);
 };
-addEventListener('keydown', e => { if (e.key === 'F2') { e.preventDefault(); panel.classList.toggle('show'); } });
+addEventListener('keydown', e => { if (e.key === 'F2' && !training) { e.preventDefault(); panel.classList.toggle('show'); } });
 
 /* ── 邀请链接自动入房 ── */
 const roomParam = (new URLSearchParams(location.search).get('room') || '').toUpperCase();
