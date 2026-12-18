@@ -82,7 +82,7 @@ function person(p){
  }
  if(phase==='home'||phase==='intro'){
   const cx=p.x-p.face*91,cy=top-29+Math.round(4*Math.sin(tick*3+i));
-  text(i&&bot?'CPU':(i+1)+'P',cx,cy,36,colors[i],8,'center',2);
+  text(playerTag(i),cx,cy,36,colors[i],8,'center',2);
   poly([cx-10,cy+24,cx+10,cy+24,cx,cy+34],colors[i],6)
  }
  if(p.noteT>0&&phase==='play')text(p.note,p.x,Math.max(179,top-35),26,gold,6)
@@ -181,6 +181,7 @@ function effect(e){
 }
 const nums=['01110110111101111011110111101101110','00100011000010000100001000010001110','11110000110001101110110001100011111','11110000110001101110000110001111110','00011001110101110011111110001100011','11111110001100011110000110001111110','01110110001100011110110111101101110','11111000110011001100011000110001100','01110110111101101110110111101101110','01110110111101101111000110001101110'];
 function timer(){
+ if(Q?.fight?.boss){text('首领',720,63,40,gold,6);text('阶段 '+Q.fight.phase,720,126,24,paper,4);return}
  if(training&&practice.time){
   text('训练',720,64,46,gold,9,'center',2);
   text('×'+practice.speed,720,125,23,paper,5);
@@ -207,8 +208,8 @@ function hud(p){
  bar(162,79,462,30,14,'#eadffa');bar(162,82,457,24,12,'#371e3b');
  ctx.save();
  ctx.beginPath();ctx.moveTo(162,82);ctx.lineTo(619,82);ctx.lineTo(607,106);ctx.lineTo(162,106);ctx.clip();
- rect(162,82,458*p.trail/MAX_HP,24,'#ff464d');
- let len=458*p.hp/MAX_HP;
+ rect(162,82,458*p.trail/caseMax(p),24,'#ff464d');
+ let len=458*p.hp/caseMax(p);
  rect(162,82,len,24,i?'#fc552b':'#018ef9');rect(162,82,len,14,c);rect(162,82,len,4,i?'#ffe8a7':'#b6ffff');
  for(let j=1;j<10;j++)rect(162+j*45.8,82,2,24,'#130b282e');
  ctx.restore();
@@ -226,9 +227,9 @@ function hud(p){
  ctx.restore();
  portrait(p.role,i,pos(53)-(i?98:0),41,98,!!(p.bear||p.ride));
  const sideAlign=i?'right':'left',cpu=bot&&i;
- text(cpu?'CPU':(i+1)+'P',pos(178),52,33,c,7,sideAlign,2);
+ text(playerTag(i),pos(178),52,33,c,7,sideAlign,2);
  text(names[i],pos(cpu?248:232),49,names[i].length>4?31:40,paper,7,sideAlign,1.2);
- text(Math.ceil(p.hp)+' / '+MAX_HP,pos(174),93,19,'#ffffff',4,sideAlign,1);
+ text(Math.ceil(p.hp)+' / '+caseMax(p),pos(174),93,19,'#ffffff',4,sideAlign,1);
  if(phase!=='home')drawGuard(p,pos);
  if(p.sew&&phase==='play')sewStatus(p);
  else if((p.rocket||p.cuffed)&&phase==='play')rocketStatus(p);
@@ -275,7 +276,7 @@ function controls(){
  rect(0,732,W,78,'#0e0a20ee');rect(0,732,W,2,'#75608995');
  for(let i=0;i<2;i++){
   let x=i?845:36,c=colors[i];
-  text(i&&bot?'CPU':(i+1)+'P',x+20,772,28,c,0,'center',1);
+  text(playerTag(i),x+20,772,28,c,0,'center',1);
   x+=56;
   const groups=[['AD','左右','移动'],['W','上','跳'],['S','下','防'],['J','1','拳'],['K','2','腿'],['L','3','必杀']];
   let idx=0;
@@ -293,6 +294,7 @@ function controls(){
  }
 }
 function draw(){
+ if(phase==='adventure'){drawCase();return}
  if(phase==='select'){drawSelect();return}
  if(phase==='result'&&report){drawReport();return}
  ctx.save();
@@ -528,14 +530,14 @@ function draw(){
  players.forEach(hud);timer();
  if(relay)for(const i of [0,1])drawLineup(relay.teams[i],i,relay.teams[i].indexOf(picks[i]),false);
  if(phase==='home'&&!demo)vs();
- if(phase==='intro')text(counter>.64?'ROUND '+round:'准备',720,401,83,paper,16,'center',4);
+ if(phase==='intro')text(counter>.64?(Q?caseNodes[Q.node]?.[0]||'复活赛':'ROUND '+round):'准备',720,401,83,paper,16,'center',4);
  if(phase==='play'&&counter>0&&!players.some(p=>p.cast||p.dash))text('开战!',720,396,84,gold,16,'center',4);
  if(phase==='ko'||phase==='result'){
   let result=phase==='result';
   text(result?(picks[0]===picks[1]?playerTag(win)+' ':'')+names[win]+' 获胜':win===-1?'平局':clock?'K.O.':'时间到',720,377,result?69:94,gold,14,'center',4);
   if(result||counter<1.6)text(score[0]+'  -  '+score[1],720,464,62,paper,12,'center',3)
  }
- if(training&&phase==='play')drawPractice();else controls();
+ if(Q)drawCaseCombat();else if(training&&phase==='play')drawPractice();else controls();
  const caster=players.find(p=>p.cast>0);
  if(caster?.claude)stampBanner(caster);
  if(caster?.bao)baoBanner(caster);

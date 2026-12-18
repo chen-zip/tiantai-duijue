@@ -33,7 +33,7 @@ const roster=[
 ];
 let picks=[0,2],names=[];
 const colors=['#4ee9ff','#ff8545'],dark=['#105bd5','#da341f'];
-const playerTag=i=>i&&bot?'CPU':(i+1)+'P';
+const playerTag=i=>i&&bot?'CPU':(i?2:caseTurn()+1)+'P';
 const keys=[['KeyA','KeyD','KeyW','KeyS','KeyJ','KeyK','KeyL'],['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Digit1','Digit2','Digit3']];
 const held=new Set(),pressed=new Set();
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), sign=Math.sign;
@@ -65,7 +65,7 @@ function endChain(p){
  p.combo=p.link=p.comboDamage=p.normalHits=p.normalDamage=0;
  p.confirm=false;
 }
-const reachFor=(p,m)=>moveFor(p,m).reach*(p.rage>0?RAGE.reach:1)*(p.dome>0?DOME.reach:1)+(p.form==='light'?YARU.reach:0);
+const reachFor=(p,m)=>moveFor(p,m).reach*(p.rage>0?RAGE.reach:1)*(p.dome>0?DOME.reach:1)+(p.form==='light'?YARU.reach:0)+(!p.i&&Q&&hasRelic(2)?25:0);
 const buffed=p=>(p.bao&&(p.action==='wave'||p.shield>0))||!!p.dash||p.rage>0||p.bear>0||p.ride>0||p.dome>0||p.feast>0||p.stamp>0||p.reviewLock>0;
 const powerCap=p=>p.claude?REVIEW.full:100;
 const GUARD={max:100,breakSeconds:.65,recoveryDelay:1.5,regen:22,perfectWindow:.085,reflect:.2,

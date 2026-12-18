@@ -358,3 +358,57 @@ function checks(){
  console.log('Combat, training, match reports, titles, random duels and 3v3 relay checks passed.');
 }
 vm.runInContext('('+checks.toString()+')()',context);
+
+function campaignChecks(){
+ const save=new Map();
+ globalThis.localStorage={getItem:k=>save.get(k),setItem:(k,v)=>save.set(k,v)};
+ loaded=true;setup(true);beginCase();
+ const page=name=>assert.equal(Q.page,name,Q.node);
+ function talk(){for(let n=0;n<40&&Q.page==='talk';n++)caseCommand(0)}
+ function pick(node){
+  page('map');const index=Q.route[Q.stage].indexOf(node);
+  assert.ok(index>=0,node);caseCommand(index);talk();
+ }
+ function finish(loser=1){
+  phase='play';players[loser].hp=0;checkDuelEnd();
+  assert.equal(phase,'ko');counter=0;for(let i=0;i<120&&phase==='ko';i++)update(step);
+ }
+ function next(){page('receipt');caseCommand(0);talk()}
+ function fight(node){pick(node);page('prep');caseCommand(0);finish();next()}
+ const last=()=>caseCommand(caseOptions().length-1);
+ talk();page('opening');caseCommand(2);
+ function first(){
+  pick('lead');next();pick('rice');last();pick('fish');page('prep');caseCommand(0);
+ }
+ first();finish(0);page('lost');caseCommand(0);
+ first();finish();next();assert.ok(hasMember(10));
+ member(10).hp=0;
+ function tea(){
+  Q.bag.unshift(2);caseCommand('bag');caseCommand('pick10');caseCommand(0);page('fight');
+ }
+ tea();phase='play';clock=0;checkDuelEnd();counter=0;update(step);
+ page('map');assert.equal(member(10).hp,0);
+ tea();finish();page('map');assert.equal(member(10).hp,100);assert.equal(Q.stage,0);
+ fight('drill');pick('lead');next();member(10).hp=0;fight('bear');
+ assert.equal(member(10).hp,0);
+ pick('ride');caseCommand(0);caseCommand(0);finish();next();
+ pick('clinic');last();fight('wand');
+ fight('rocket');pick('lead');next();pick('warehouse');caseCommand(0);
+ const p=players[0];p.action='punch';p.age=moveFor(p).wind;p.x=650;p.face=1;
+ for(let i=0;i<10;i++){p.hit=false;hitCaseDevice()}
+ assert.equal(Q.fight.device.hp,0);finish();page('reward');caseCommand(0);caseCommand(0);next();
+ fight('star');pick('store');last();pick('ban');caseCommand(0);finish();
+ page('banChoice');caseCommand(0);next();page('hub');
+ caseCommand(caseOptions().findIndex(o=>o.label===caseNodes.lead[0]));next();
+ assert.equal(Q.relic.length,4);assert.equal(Q.proof.length,6);
+ last();talk();caseCommand(0);caseCommand(0);phase='play';
+ const boss=players[1],f=Q.fight;
+ players[0].shield=0;boss.hp=575;f.fee=0;caseTick(step);assert.equal(boss.hp,575);
+ const relic=Q.relic.pop();caseTick(step);assert.equal(boss.hp,605);Q.relic.push(relic);
+ players[0].hp=0;checkDuelEnd();assert.equal(players[1],boss);
+ assert.equal(boss.hp,605);assert.equal(players[0].role,1);
+ finish();page('ending');assert.equal(caseSave().run.ending,'truth');
+ exitCase();assert.equal(Q,null);
+ console.log('Story route, retries, revival, relics, boss relay and save checks passed.');
+}
+vm.runInContext('('+campaignChecks.toString()+')()',context);

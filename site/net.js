@@ -38,7 +38,7 @@ const gameKeys = new Set([...valid, 'Enter', 'Space', 'Escape', 'KeyC', 'KeyQ', 
 const physical = new Set();
 function routeKey(e) {
   const k = aliases[e.code] || e.code;
-  if ($('modePicker').open || e.target.tagName==='INPUT') return;
+  if ($('modePicker').open || e.target.tagName==='INPUT'||phase==='adventure') return;
   if (role === 'viewer' && !['KeyM','KeyV','KeyZ','F2','Tab'].includes(k)) {
     if (e.target.closest?.('nav,#netpanel,#netbtn')) return;
     e.stopImmediatePropagation(); return;
@@ -195,7 +195,7 @@ function showRoom(on) {
   $('npLocal').hidden = !localOnly || role !== 'host';
 }
 window.netChoose = (action, index) => {
-  if (role === 'guest' && phase === 'select') raw({ t: 'choose', action, index });
+  if (role === 'guest' && (phase === 'select'||Q)) raw({ t: 'choose', action, index, rev:Q?.rev });
 };
 
 /* ── 连接 ── */
@@ -266,7 +266,7 @@ function onMessage(d) {
     case 'peer':
       peerIn = d.state === 'joined'; window.NETPEER = peerIn;
       if (peerIn) {
-        if (role === 'host') { bot = false; ready.fill(false); sync(); }
+        if (role === 'host') { bot = !!Q; ready.fill(false); sync(); }
         setState(role === 'host' ? '对手已加入 ✔' : '已连接房主 ✔');
         toast(role === 'host' ? '对手已加入，可以开始对战' : '已连接房主');
         if (role === 'host') sendMatchIfPlaying();
@@ -274,7 +274,7 @@ function onMessage(d) {
         setState('对手已离开');
         for (const k of window.NETKEYS) { held.delete(k); pressed.delete(k); }
         window.NETKEYS.clear();
-        if (role === 'host') { bot = true; sync(); toast('对手已离开，已切换为电脑陪练', true); }
+        if (role === 'host') { bot = true; if(Q){Q.turn=0;if(Q.fight)Q.fight.turn=0;window.netCase()} sync(); toast(Q?'队友离开，房主接手':'对手已离开，已切换为电脑陪练', true); }
         else toast('房主已离开房间', true);
       }
       break;
@@ -325,6 +325,11 @@ function onMessage(d) {
       if (role === 'host' && peerIn) toggleBao(1);
       break;
     case 'choose':
+      if(role==='host'&&peerIn&&Q&&d.rev===Q.rev){
+        if(d.action==='vote')caseCommand(d.index,true);
+        if(d.action==='skill'&&Object.values(caseShortcuts).includes(d.index))caseSkill(d.index,1);
+        break;
+      }
       if (role !== 'host' || !peerIn || phase !== 'select') break;
       if (d.action === 'ready') confirmPick(1);
       else if (d.action === 'pick' && Number.isInteger(d.index) && roster[d.index]) pick(1, d.index);
@@ -399,20 +404,22 @@ function startSnapLoop() {
   clearInterval(snapTimer);
   snapTimer = setInterval(() => {
     if (!streaming() || !ws || ws.readyState !== 1) return;
-    if (typeof phase === 'undefined' || phase === 'home' || phase === 'select') return;
+    if (typeof phase === 'undefined' || phase === 'home' || phase === 'select'||phase==='adventure') return;
     raw({ t: 's', d: netSnap() });
   }, 20);
 }
 
 /* ── 房主：开局通知（客机据此建角色）── */
 function matchPayload() {
-  return { bot, random: randomMatch, picks: picks.slice(), skins: baoSkin.slice(), names: names.slice(), score: score.slice(), round: round, relay: relay ? { teams: relay.teams.map(t => t.slice()) } : null };
+  return { quest:Q||undefined, initial:Q?.fight?netSnap():undefined, bot, random: randomMatch, picks: picks.slice(), skins: baoSkin.slice(), names: names.slice(), score: score.slice(), round: round, relay: relay ? { teams: relay.teams.map(t => t.slice()) } : null };
 }
 function sendMatchIfPlaying() {
   if (role !== 'host') return;
+  if(Q)panel.classList.remove('show');
   if (typeof phase === 'undefined' || phase === 'home' || phase === 'select') return;
   raw({ t: 'm', d: matchPayload() });
 }
+window.netCase=sendMatchIfPlaying;
 const _setup = window.setup;
 window.setup = function (home, next) {
   _setup(home, next);
@@ -434,11 +441,13 @@ function applyMatch(d) {
   baoSkin.splice(0, 2, ...(d.skins || [0, 0]));
   randomMatch = !!d.random; picks = d.picks.slice();
   names = (d.names || picks.map(n => roster[n].name)).slice();
-  bot = role==='viewer' && !!d.bot;
+  Q=d.quest||null; bot = !!Q||role==='viewer' && !!d.bot;
+  if(Q&&!Q.fight){phase='adventure';paused=remotePause=false;stopBgm();stopUlt();stopHarryBgm();stopVoice();clearKeys();sync();return}
   // 车轮战的队伍随开局一起下发，客机只负责画阵容和战报。
   relay = d.relay ? { teams: d.relay.teams.map(t => t.slice()), survivor: null } : null;
   teamDraft = null;
   _setup(false);
+  if(Q?.fight&&d.initial){window.NETLAST=d.initial;netApply(d.initial,1)}
   if (d.score) score = d.score.slice();
   if (d.round) round = d.round;
   physical.clear(); window.NETKEYS.clear(); lastKeyStr = '';

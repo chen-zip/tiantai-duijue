@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>天台对决 · 狂暴版</title>
+<title>天台对决 · V5.0 消失的学费</title>
 <style>
 @font-face{font-family:Pixel;src:url(font.woff2) format("woff2")}
 *{box-sizing:border-box;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
@@ -124,6 +124,14 @@ main.finished #mode{left:64%;top:81%;width:16%;height:6%}
 .duelArt i{font-size:2.6cqw;color:#ffe961;background:#17102f;padding:.4cqw .85cqw;transform:skew(-9deg);text-shadow:.15cqw .15cqw #ab4238}
 .lottery .duelArt{background:repeating-linear-gradient(-60deg,#ffffff08 0 .22cqw,transparent .22cqw 1.2cqw),linear-gradient(112deg,#206b92,#362359 49%,#ffdb70 49.3% 50.4%,#4a1841 50.7%,#b7324d)}
 .lottery #randomPick:before{content:"⚄";font:2.15cqw/1 sans-serif;margin-right:.55cqw}
+#caseEntry{left:37%;top:65.7%;width:26%;height:7.2%;background:linear-gradient(120deg,#601e3b,#291833);border:.2cqw solid #ffc773;box-shadow:0 .28cqw #160920;gap:.64cqw;font-size:1.75cqw;font-weight:bold;color:#ffeaaf}
+#caseEntry span{font-size:1.33cqw;color:white;font-weight:400}
+#caseEntry kbd{font-size:1.15cqw;border:.11cqw solid;padding:.12cqw .35cqw}
+#caseEntry:hover{filter:brightness(1.25)}
+main.adventure nav,main.adventure>button,main.inCase #repick,main.inCase #reset{display:none!important}
+body:has(main.adventure) #netbtn{bottom:max(6px,calc((100dvh - min(56.25vw,100dvh))/2 + 5px));font-size:min(1.16vw,2.06dvh);padding:.56em .8em}
+main.inCase .matchRule, .caseRule{display:none}
+main.inCase .caseRule{display:inline}
 </style>
 <link rel="stylesheet" href="practice.css">
 <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
@@ -143,6 +151,7 @@ main.finished #mode{left:64%;top:81%;width:16%;height:6%}
   <footer><span id="modeHint"></span><span>← → 切换　1 / 3 选择</span></footer>
  </div>
 </dialog>
+<button id="caseEntry" hidden><kbd>G</kbd> 剧情模式 <span>消失的学费</span></button>
 <button id="start"><i></i><b>开始对战</b><span>ENTER</span></button>
 <button id="mode" title="切换对手（C 键）">双人对战</button>
 <button id="level" class="sideAction" hidden title="切换电脑难度（N）"><kbd>N</kbd> 难度 <b>普通</b></button>
@@ -171,7 +180,7 @@ main.finished #mode{left:64%;top:81%;width:16%;height:6%}
 <table><tr><th>角色</th><th>移动</th><th>跳跃</th><th>防御</th><th>拳</th><th>腿</th><th>必杀</th></tr>
 <tr><td id="leftName">鹿鸽</td><td>A D</td><td>W</td><td>S</td><td>J</td><td>K</td><td>L</td></tr>
 <tr><td id="rightName">奶龙</td><td>← →</td><td>↑</td><td>↓</td><td>1</td><td>2</td><td>3</td></tr></table>
-<p><span class="relayRule"><em>车轮战</em>　60 秒一轮，胜者保留体力与能量。平局双方换人。</span><span class="matchRule"><em>先胜两局</em>　每人 200 体力，每局 60 秒，超时体力多者胜。</span>
+<p><span class="caseRule">U 援助　I 挂坠盒　O 吃背包首件　Y 扔鸡排　B 换人　H 交接</span><span class="relayRule"><em>车轮战</em>　60 秒一轮，胜者保留体力与能量。平局双方换人。</span><span class="matchRule"><em>先胜两局</em>　每人 200 体力，每局 60 秒，超时体力多者胜。</span>
 <span class="trainingRule"><em>训练</em>　按 T 配置陪练、生命和能量，按 R 重置站位。</span><br>
 <em>连招</em>　命中后按 JJJ 重拳收尾，JK 快踢，JJK 挑飞。<br>
 <em>追击</em>　挑飞后按 W 再按 K。2P 用 112 → ↑ → 2。<br>
@@ -230,6 +239,10 @@ main.finished #mode{left:64%;top:81%;width:16%;height:6%}
 <script src="sound.js"></script>
 <script src="selection.js"></script>
 <script src="modes.js"></script>
+<script src="casebook.js"></script>
+<script src="investigation.js"></script>
+<script src="case-combat.js"></script>
+<script src="case-view.js"></script>
 <script src="main.js"></script>
 <script src="net.js"></script>
 </body>

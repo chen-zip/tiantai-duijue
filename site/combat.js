@@ -3,15 +3,15 @@ function guardStep(p,dt){
  if(p.broken>0){
   p.broken=Math.max(0,p.broken-dt);
   if(p.broken<1e-8){
-   p.broken=0;p.guardHP=GUARD.max;p.guardDelay=0;
+   p.broken=0;p.guardHP=(p.guardLimit||GUARD.max);p.guardDelay=0;
    if(p.stun<=dt+1e-8)p.stun=0;
   }
  }else if(p.guardDelay>0)p.guardDelay=Math.max(0,p.guardDelay-dt);
- else p.guardHP=Math.min(GUARD.max,p.guardHP+GUARD.regen*dt);
+ else p.guardHP=Math.min((p.guardLimit||GUARD.max),p.guardHP+GUARD.regen*dt);
 }
 function takeDamage(p,amount,guarded=false,execute=false){
  const attacker=players[1-p.i];
- const scaled=amount*(attacker.form==='dark'?3:1)*(p.form==='dark'?1.5:1);
+ const scaled=Q?.fight?caseScale(p,amount,(attacker.form==='dark'?3:1)*(p.form==='dark'?1.5:1)):amount*(attacker.form==='dark'?3:1)*(p.form==='dark'?1.5:1);
  const remaining=absorbShield(p,scaled);
  const infinite=training&&practice.life;
  const slay=execute&&!p.bear&&p.hp>0&&attacker.form==='light';
@@ -28,6 +28,7 @@ function takeDamage(p,amount,guarded=false,execute=false){
   sparks(p.x,ground-p.y-150,forms.light.color,30,'ring',attacker.face);
   note(attacker,'斩杀',.65);
  }else if(incoming>damage&&p.bear>0)note(p,'保留 1 血',.4);
+ if(Q?.fight)caseHit(p,damage);
  if(report)report[1-p.i].damage+=damage;
  if(training)practiceDamage(p,damage,guarded);
  return damage;
@@ -45,14 +46,15 @@ function fighter(i){
 function note(p,s,t=.5){p.note=s;p.noteT=t}
 function changePower(p,by){
  if(p.specialSpent||p.claude)return;
+ if(Q&&!p.i)by*=1+(hasRelic(2)?.1:0)+(hasBoost(5)?.25:0)+(Q.tutor?.15:0);
  if(p.power<100&&p.power+by>=100){sound('full');note(p,'能量已满',.7)}
  p.power=clamp(p.power+by,0,100);
 }
 function advance(p,o,dt){
  guardStep(p,dt);
  const cpu=bot&&p.i===1;
- const down=k=>cpu?aiKeys.includes(k):held.has(keys[p.i][k]);
- const tap=k=>cpu?aiTap.includes(k):pressed.has(keys[p.i][k]);
+ const down=k=>cpu?aiKeys.includes(k):held.has(fightKeys(p.i)[k]);
+ const tap=k=>cpu?aiTap.includes(k):pressed.has(fightKeys(p.i)[k]);
  const direction=Number(down(1))-Number(down(0));
  for(const k of ['stun','block','flash','life','land','protect','riposte','link','noteT','freeze','slow'])p[k]=Math.max(0,p[k]-dt);
  p.trail=Math.max(p.hp,p.trail-MAX_HP*.20*dt);
@@ -112,6 +114,7 @@ function advance(p,o,dt){
   sound('wave')
  }
  let target=direction*(p.y>0?445:410);
+ if(Q&&!p.i)target*=1+(hasBoost(9)?.1:0)+(Q.fight.drink?.15:0);
  if(locked||p.guard||p.stun||p.broken||p.freeze>0||(p.action&&p.y===0))target=0;
  p.speed+=(target-p.speed)*Math.min(1,dt*(p.y?7:24));
  if(Math.abs(p.speed)<1)p.speed=0;
@@ -127,7 +130,7 @@ function strike(p,o,m,d,shotY){
  const normal=isNormal(m),route=normal?p.route:'';
  if(normal&&o.protect>0)return;
  const a=moveFor(p,m),pulse=m==='pulse'||m==='pulseEnd',heavy=m==='wave'||m==='pulseEnd',bolt=m==='bolt'||m==='pulse',guard=o.guard&&o.face===-d,perfect=guard&&o.guardTime<GUARD.perfectWindow&&!o.block;
- const pigMelee=p.pig&&m!=='bar'&&m!=='ram'&&m!=='rocket'&&m!=='missile';
+ const pigMelee=p.pig&&!p.boss&&m!=='bar'&&m!=='ram'&&m!=='rocket'&&m!=='missile';
  const raw=pigMelee?(p.sew?0:3):a.damage;
  const fire=p.rage>0&&!heavy&&!bolt;
  const full=raw*(fire?RAGE.damage:1);
@@ -221,6 +224,7 @@ function collision(){
    }
   }
  }
+ if(Q?.fight)hitCaseDevice();
  let events=[];
  for(let p of players){
   const o=players[1-p.i],r=o.rocket;

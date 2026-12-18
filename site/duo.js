@@ -20,7 +20,7 @@ function duoSound(fish){
  }
 }
 function riceHeal(p,amount){
- const gain=Math.min(amount,MAX_HP-p.hp);
+ const gain=Math.min(amount,caseMax(p)-p.hp);
  recordHeal(p,gain);
  p.hp+=gain;p.trail=Math.max(p.trail,p.hp);
  p.healValue=gain;p.healPop=68;
@@ -32,14 +32,14 @@ function startFeast(p){
  riceHeal(p,RICE.initial);
 }
 function eatRice(p){
- if(!p.feast||!p.bowls||p.mealDelay||p.hp<=0||p.hp>=MAX_HP)return;
+ if(!p.feast||!p.bowls||p.mealDelay||p.hp<=0||p.hp>=caseMax(p))return;
  p.bowls--;p.mealDelay=RICE.interval;
  riceHeal(p,RICE.heal);
  if(!p.bowls)p.feast=0;
 }
 function addViolation(p,amount){
  if(!p.claude||p.reviewLock||p.stamp||p.ban||p.power>=REVIEW.full)return;
- const gain=Math.min(REVIEW.full-p.power,amount);
+ const gain=Math.min(REVIEW.full-p.power,Q&&p.i?Math.ceil(amount*1.2):amount);
  p.power+=gain;
  if(p.power===REVIEW.full){note(p,'可以封号！',.65);sound('full')}
  else note(p,'违规 +'+gain,.4);
@@ -72,6 +72,10 @@ function startReview(p){
  tone(185,540,.22,.1,'triangle');
 }
 function issueBan(p,o){
+ if(o.boss){
+  if(Q.fight.resist>0||o.freeze){note(o,'控制抗性');return}
+  Q.fight.resist=4;
+ }
  if(report)report[p.i].bans++;
  p.cast=REVIEW.cut;
  p.reviewLock=REVIEW.duration+REVIEW.cooldown;
