@@ -376,7 +376,15 @@ function campaignChecks(){
  function next(){page('receipt');caseCommand(0);talk()}
  function fight(node){pick(node);page('prep');caseCommand(0);finish();next()}
  const last=()=>caseCommand(caseOptions().length-1);
- talk();page('opening');caseCommand(2);
+ caseCommand(0);page('talk');caseCommand(0);page('opening');
+ assert.deepEqual(Q.log,caseLines.intro);
+ caseCommand(1);page('fight');assert.equal(clock,15);
+ phase='play';players[0].hp=1;clock=0;checkDuelEnd();counter=0;update(step);
+ page('map');assert.equal(member(4).hp,185);assert.equal(Q.money,25);
+ pick('court');caseCommand(0);finish();assert.ok(Q.bag.includes(1));next();
+ exitCase();setup(true);beginCase();talk();caseCommand(0);finish(0);page('map');
+ assert.equal(member(4).hp,200);assert.equal(Q.money,35);
+ exitCase();setup(true);beginCase();talk();caseCommand(2);finish();page('map');
  function first(){
   pick('lead');next();pick('rice');last();pick('fish');page('prep');caseCommand(0);
  }
@@ -397,7 +405,8 @@ function campaignChecks(){
  const p=players[0];p.action='punch';p.age=moveFor(p).wind;p.x=650;p.face=1;
  for(let i=0;i<10;i++){p.hit=false;hitCaseDevice()}
  assert.equal(Q.fight.device.hp,0);finish();page('reward');caseCommand(0);caseCommand(0);next();
- fight('star');pick('store');last();pick('ban');caseCommand(0);finish();
+ fight('star');pick('store');last();pick('ban');assert.equal(Q.node,'verify');caseCommand(0);finish();talk();
+ assert.equal(Q.node,'ban');page('prep');caseCommand(0);finish();
  page('banChoice');caseCommand(0);next();page('hub');
  caseCommand(caseOptions().findIndex(o=>o.label===caseNodes.lead[0]));next();
  assert.equal(Q.relic.length,4);assert.equal(Q.proof.length,6);

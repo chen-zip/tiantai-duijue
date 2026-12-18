@@ -1,6 +1,6 @@
 'use strict';
 // 画布使用与对战相同的 1440×810 逻辑坐标。按钮只保存动作编号。
-let caseButtons=[],caseHover=null,caseFocus=0,caseLast='',caseScroll=0;
+let caseShownAt=0,caseButtons=[],caseHover=null,caseFocus=0,caseLast='',caseScroll=0;
 const qBlue='#69e6ed',qPeach='#ff9775',qMuted='#b6b6d6',qPanel='#18152fec';
 function openCase(){
  if(!loaded||phase!=='home'||remoteCase()||paused||demo)return;
@@ -51,11 +51,30 @@ function qFit(label,x,y,size,width,color=paper,align='left',weight=0){
 function qFrame(x,y,w,h,c='#65597c',bg=qPanel){
  cut(x,y,w,h,8,c);cut(x+2,y+2,w-4,h-4,7,bg);
 }
-function qButton(key,x,y,w,h,label,desc='',off=false,hot=false){
+// 直接取已确认的原图区域，避开预览图的标题及文字。
+const itemFrames=[
+ [[116,21,449,594],[646,13,590,598],[20,656,627,557],[651,621,552,614]],
+ [[154,324,326,281],[492,362,503,240],[1060,329,346,271],
+  [21,662,482,268],[508,670,446,261],[961,665,546,267]]
+];
+function itemIcon(type,id,x,y,size,opacity=1){
+ const [sx,sy,w,h]=itemFrames[type][id],scale=size/Math.max(w,h);
+ ctx.save();ctx.globalAlpha*=opacity;ctx.imageSmoothingEnabled=true;
+ ctx.imageSmoothingQuality='high';
+ if(type===1)qFrame(x-size/2-4,y-size/2-4,size+8,size+8,'#50456e','#150f29');
+ ctx.drawImage(sprites[51+type],sx,sy,w,h,x-w*scale/2,y-h*scale/2,w*scale,h*scale);
+ ctx.restore();
+}
+function qButton(key,x,y,w,h,label,desc='',off=false,hot=false,food=-1){
  const vote=Q.vote===key,over=key===caseHover&&!off,accent=vote?qBlue:gold;
  const active=(hot||over)&&!off;
  qFrame(x,y,w,h,off?'#3e3a51':over?paper:hot||vote?accent:'#7f739e',active?accent:off?'#211d32':'#2a2346');
  if(!off&&!viewing())caseButtons.push({x,y,w,h,key});
+ if(food>=0){
+  const n=Math.min(72,h-20);
+  itemIcon(1,food,x+h/2+4,y+h/2,n,off?.55:1);
+  x+=h+4;w-=h+4;
+ }
  const c=off?'#888199':active?ink:vote?qBlue:paper;
  qFit((vote?'2P 推荐 · ':'')+label,x+w/2,y+h*(desc?.345:.5),Math.min(29,h*.47),w-22,c,'center',1);
  if(desc)qFit(desc,x+w/2,y+h*.73,Math.min(21,h*.28),w-24,off?'#888199':active?'#4d301d':qMuted,'center');
@@ -92,7 +111,7 @@ function qCover(opts){
 }
 function qTalk(opts){
  const [id,line]=caseLines[Q.scene][Q.line];
- const other=id===4?(caseLines[Q.scene].find(([n])=>n>=0&&n!==4)?.[0]??8):id;
+ const other=Q.scene==='intro'?8:id===4?(caseLines[Q.scene].find(([n])=>n>=0&&n!==4)?.[0]??8):id;
  ctx.drawImage(sprites[2],0,0,W,H);
  rect(0,0,W,H,grad(0,H,'#120d2edf','#2b12314d','#100b26ee'));
  for(const side of [0,1]){
@@ -100,6 +119,17 @@ function qTalk(opts){
   if(role<0)continue;
   ctx.save();ctx.translate(side?1098:332,531);ctx.scale(side?-1.37:1.37,1.37);
   ctx.translate(-428,-438);ctx.globalAlpha=role===id?1:.55;drawStandee(side,role);ctx.restore();
+ }
+ if(Q.scene==='intro'){
+  qFrame(64,380,1312,364,'#c09d79','#100d26f9');
+  cut(100,351,392,60,7,gold);text(Q.line<5?'书记办公室  /  门外':'班级群  /  新消息',296,381,27,ink);
+  caseLines.intro.slice(Q.line,casePageEnd()).forEach(([who,msg],i)=>{
+   const y=449+44*i;
+   text(who===-1?'旁白':who===-2?'小万':who===-3?'班级群':roster[who].name,115,y,24,who===-3?qPeach:who===4?qBlue:gold,0,'left');
+   qFit(msg,252,y,27,1070,paper);
+  });
+  text(Q.line<5?'1 / 2':'2 / 2',115,694,22,qMuted,0,'left');
+  opts.forEach((o,i)=>qButton(i,1120-i*200,665,182,57,o.label,'',false,!i));return;
  }
  qFrame(64,500,1312,243,'#c09d79','#100d26f9');
  const speaker=id>=0?roster[id].name:id===-2?'小万':id===-3?'班级群通知':'旁白';
@@ -129,7 +159,7 @@ function qRoute(opts){
  qFrame(396,116,688,604,'#625b80','#12162bef');
  text('校园路线',430,155,31,paper,0,'left',2);
  text('选定后不能回头',1047,155,21,qPeach,0,'right');
- const pos=(r,j)=>[Q.route[r].length===1?740:584+j*312,593-r*164];
+ const pos=(r,j)=>[Q.route[r].length===3?520+j*220:Q.route[r].length===1?740:584+j*312,593-r*164];
  ctx.save();ctx.lineWidth=4;
  Q.route.forEach((row,r)=>row.forEach((node,j)=>{
   const [x,y]=pos(r,j);
@@ -142,9 +172,10 @@ function qRoute(opts){
  }));ctx.restore();
  Q.route.forEach((row,r)=>row.forEach((node,j)=>{
   const [x,y]=pos(r,j),[title,desc,kind]=caseNodes[node],now=r===Q.stage,visited=Q.path[r]===node;
-  if(now)qButton(j,x-132,y-44,264,88,title,opts[j].desc,false,true);
+  const w=row.length===3?204:264;
+  if(now)qButton(j,x-w/2,y-44,w,88,title,opts[j].desc,false,true);
   else{
-   qFrame(x-132,y-44,264,88,visited?qBlue:r<Q.stage?'#403756':'#776491',visited?'#164052':'#252141');
+   qFrame(x-w/2,y-44,w,88,visited?qBlue:r<Q.stage?'#403756':'#776491',visited?'#164052':'#252141');
    text(title,x,y-12,26,r<Q.stage&&!visited?'#777490':paper);
    text(visited?'已到访':r<Q.stage?'错过':desc,x,y+19,20,qMuted);
   }
@@ -154,43 +185,60 @@ function qRoute(opts){
  qFrame(1112,116,284,604);
  text('四院圣物',1135,155,26,gold,0,'left',1);
  relics.forEach(([n,desc],i)=>{
-  const y=213+i*85;
-  text(hasRelic(i)?'◆':'◇',1136,y,25,hasRelic(i)?gold:qMuted,0,'left');
-  text(n,1175,y,25,hasRelic(i)?gold:qMuted,0,'left');
-  qFit(desc,1138,y+29,18,230,qMuted);
+  const y=211+i*105,owned=hasRelic(i);
+  itemIcon(0,i,1170,y,65,owned?1:.49);
+  text(n,1218,y,24,owned?gold:paper,0,'left');
+  text(owned?'已获得':'未获得',1367,y,15,owned?qBlue:qMuted,0,'right');
+  qFit(desc,1134,y+45,18,245,qMuted);
  });
- text('证据  '+Q.proof.length+' / 6',1138,554,25,qBlue,0,'left');
- text('强化  '+Q.boost.length,1138,601,25,qBlue,0,'left');
+ text('证据  '+Q.proof.length+' / 6',1138,615,25,qBlue,0,'left');
+ text('强化  '+Q.boost.length,1138,665,25,qBlue,0,'left');
 }
 function qChoices(opts,top=300){
  const cols=opts.length>4?2:1;
  const h=Math.min(90,Math.floor((704-top)/Math.ceil(opts.length/cols))-9);
- opts.forEach((o,i)=>qButton(i,432+i%cols*(928/cols),top+Math.floor(i/cols)*(h+9),928/cols-15,h,o.label,o.desc,o.off,opts.length===1||Q.page==='prep'&&!i||Q.page==='hub'&&i===opts.length-1));
+ opts.forEach((o,i)=>qButton(i,432+i%cols*(928/cols),top+Math.floor(i/cols)*(h+9),928/cols-15,h,o.label,o.desc,o.off,opts.length===1||Q.page==='prep'&&!i||Q.page==='hub'&&i===opts.length-1,o.food));
 }
 function qDetails(opts){
  const p=Q.page;
  let title=caseNodes[Q.node]?.[0]||caseTitles[Q.chapter],sub=Q.note||'',extra='',top=305;
  if(p==='file'||p==='history'){
   qFrame(392,116,1004,604);
-  const entries=p==='history'?Q.log.map(([id,line])=>(roster[id]?.name||'记录')+' · '+line):
+  const entries=p==='history'?Q.log.map(([id,line])=>(roster[id]?.name||({[-2]:'小万',[-3]:'班级群'})[id]||'旁白')+' · '+line):
    [...Q.relic.map(i=>relics[i].join('　')), ...Q.proof.map(i=>evidence[i].join('　')), ...Q.boost.map(i=>traits[i].join('　')),...Q.medals];
   text(p==='file'?'调查档案':'对话回顾',430,164,32,gold,0,'left',1);
   const pages=Math.max(1,Math.ceil(entries.length/11));caseScroll=clamp(caseScroll,0,pages-1);
-  entries.slice(caseScroll*11,caseScroll*11+11).forEach((s,j)=>qFit(s,432,226+j*36,22,902,paper));
+  entries.slice(caseScroll*11,caseScroll*11+11).forEach((s,j)=>{
+   const id=p==='file'?Q.relic[caseScroll*11+j]:undefined;
+   if(id!=null)itemIcon(0,id,448,226+j*36,34);
+   qFit(s,id==null?432:482,226+j*36,22,id==null?902:852,paper);
+  });
   if(!entries.length)text('暂时没有记录',875,350,26,qMuted);
   qButton('prev',431,641,158,52,'上一页','',caseScroll===0);
   qButton('next',602,641,158,52,'下一页','',caseScroll===pages-1);
   qButton(0,990,641,278,52,'返回');return;
  }
- if(p==='opening'){title='门把手转动了';sub='留给你的时间，刚好够做一件事。'}
+ if(p==='opening'){
+  title='门把手转动了';
+  sub='奶龙正在走廊值日。它把门一堵，举起了“课间禁止奔跑”的牌子。';
+  extra='选完就开打  ·  击倒奶龙或坚持 15 秒  ·  战后恢复开打前状态';
+ }
  if(p==='event'){[title,sub]=caseEvents[Q.event]}
  if(p==='boost'){title='临场发挥';sub='选择一项全队强化，持续到本次调查结束。'}
  if(p==='bag'){title='背包　'+Q.bag.length+' / 5';sub='先选左侧队员，再点物品。战斗中按 O 使用第一件。';extra='倒下的同学可在地图或晚自习用冰红茶参加复活赛。'}
+ if(p==='receipt'||p==='reward'){
+  const prize={fish:0,wand:1,warehouse:2,ban:3}[Q.node];
+  if(prize!=null&&hasRelic(prize)){
+   const t=clamp((tick-caseShownAt)/.35,0,1);
+   itemIcon(0,prize,885,544+30*(1-t),202*(1-(1-t)**3));
+  }
+  else if(Q.node==='court'&&Q.note.includes('鸡排'))itemIcon(1,1,885,544,183);
+ }
  if(p==='prep'){
   const [id,hp,level]=caseFoes[Q.node],boss=Q.node==='boss';
   title=(boss?'最终决战':Q.node==='revive'?'复活赛':caseNodes[Q.node][0])+'   /   '+roster[id].name;
   sub=(boss?caseBossLife()-(hasProof(2)?80:0):hp)+' 生命   ·   '+levels[level]+'   ·   '+(boss?'不限时':Q.node==='tutor'?'30 秒':'60 秒');
-  extra=({boss:Q.relic.length===4?'四院共鸣！强制收费已封印。':'圣物未集齐！每 10 秒扣血，首领回血。',tutor:'坚持 30 秒，完成 3 连击和 2 次完美格挡。',warehouse:'先攻击中场碎纸机，35 秒内打坏它再获胜，保住完整账本与冠冕。',rocket:'60 秒内击倒小勤，超时警察到场。',revive:'以 50 血单挑。赢了复活至 100 血，失败损失一瓶冰红茶。'})[Q.node]||'先选首发。替补自动接战，体力和一半剩余能量带到下一场。';
+  extra=({verify:'镜像也会切换三种形态。核验通过后，还得找管理员解封。',court:'望前臣举起一块鸡排：“下课前打赢我，今晚给你加餐！”',boss:Q.relic.length===4?'四院共鸣！强制收费已封印。':'圣物未集齐！每 10 秒扣血，首领回血。',tutor:'坚持 30 秒，完成 3 连击和 2 次完美格挡。',warehouse:'先攻击中场碎纸机，35 秒内打坏它再获胜，保住完整账本与冠冕。',rocket:'60 秒内击倒小勤，超时警察到场。',revive:'以 50 血单挑。赢了复活至 100 血，失败损失一瓶冰红茶。'})[Q.node]||'先选首发。替补自动接战，体力和一半剩余能量带到下一场。';
   portrait(id,1,1186,140,140);top=343;
  }
  if(p==='hub'){title='晚自习还剩 '+Q.actions+' 次行动';sub=Q.note||'前往天台将结束全部准备。';top=229}
@@ -217,7 +265,7 @@ function qDetails(opts){
 function drawCase(){
  ctx.save();qBackdrop();caseButtons=[];
  const token=Q.rev+'-'+Q.page;
- if(caseLast!==token){caseFocus=caseScroll=0;caseHover=null;caseLast=token}
+ if(caseLast!==token){caseFocus=caseScroll=0;caseHover=null;caseLast=token;caseShownAt=tick}
  const opts=caseOptions(),p=Q.page;
  if(p==='cover'||p==='confirm'){qCover(opts);ctx.restore();return}
  if(p==='talk')qTalk(opts);
@@ -259,11 +307,25 @@ function drawCaseCombat(){
   const b=players[1];
   text((hasRelic(0)&&Q.relic.length===4?'吸血已封印':'收费 '+Math.max(0,Math.ceil(f.fee))+'s')+(b.shield?'   护盾 '+Math.ceil(b.shield):''),1378,185,23,gold,5,'right');
  }
+ if(Q.node==='escape')text('走廊突围  ·  击倒奶龙或坚持 15 秒',720,200,29,gold,5);
  if(Q.node==='tutor'&&report)text('连击 '+report[0].maxCombo+'/3   完美格挡 '+report[0].perfect+'/2',720,188,24,gold,5);
  rect(0,729,W,81,'#110c26');
  const turn=caseTurn(),aid=f.line.find(n=>n!==picks[0]&&member(n).hp>0&&!f.assists.includes(n));
- qFit((turn?'2P  ← ↑ ↓ →  /  1 2 3':'1P  A W S D  /  J K L')+'    H 交接'+(f.boss?'':'    B 换人'),36,752,22,577,qBlue);
+ qFit((turn?'2P  ← ↑ ↓ →  /  1 2 3':'1P  A W S D  /  J K L')+'    H 交接'+(f.boss||f.line.length<2?'':'    B 换人'),36,752,22,577,qBlue);
+ if(Q.node==='escape'){
+  text('战后恢复到开打前的状态',36,785,20,paper,0,'left');
+  text('J 出拳    K 踢腿    S 防御    W 跳跃',855,767,24,gold,0,'left');return;
+ }
+ Q.relic.forEach((id,i)=>{
+  qFrame(30+i*53,164,50,50,'#bc925b','#130f25ef');
+  itemIcon(0,id,55+i*53,189,42);
+ });
+ if(f.usedFood!=null&&f.food>2.35){
+  const target=players[f.thrown?1:0];
+  itemIcon(1,f.usedFood,target.x,ground-target.y-310-(3-f.food)*85,56,clamp((f.food-2.35)*4,0,1));
+ }
+ if(Q.bag.length)itemIcon(1,Q.bag[0],874,755,36);
  qFit('U 援助 · '+(f.aid?Math.ceil(f.aid)+'s':aid==null?'无':roster[aid].name)+'     I 禁锢 · '+(!hasRelic(3)?'未解锁':f.lock?Math.ceil(f.lock)+'s':'就绪'),36,787,20,569,paper);
- qFit('O 使用 · '+(Q.bag.length?foods[Q.bag[0]][0]:'空')+'    Y 投鸡排 ×'+Q.bag.filter(n=>n===1).length,854,752,22,547,paper);
+ qFit('O 使用 · '+(Q.bag.length?foods[Q.bag[0]][0]:'空')+'    Y 投鸡排 ×'+Q.bag.filter(n=>n===1).length,909,752,22,493,paper);
  qFit('替补  '+(f.line.filter(n=>n!==picks[0]&&member(n).hp>0).map(n=>roster[n].name).join(' / ')||'无'),854,787,20,550,qMuted);
 }

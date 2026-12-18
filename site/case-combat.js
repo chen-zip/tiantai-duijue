@@ -11,6 +11,7 @@ function startCaseFight(){
  Q.fight={boss,cap,level,line,used:[],assists:[],protect:0,aid:0,lock:0,resist:0,drink:0,
   turn:window.NETROLE&&!window.NETPEER?0:Q.turn||0,noHit:true,elapsed:0,phase:1,fee:10,remote:0,cool:2.6,last:'',shields:[],guard:hasMember(5),
   device:Q.node==='warehouse'?{name:'碎纸机',x:735,hp:50,limit:35}:null};
+ if(Q.node==='escape')Q.fight.before=cloneCase(member(4));
  picks=[line[0],enemy];bot=true;setup();sync();
 }
 function installCaseFighters(){
@@ -18,6 +19,7 @@ function installCaseFighters(){
  b.cap=f.cap;b.hp=b.trail=f.cap;b.boss=f.boss;
  if(f.boss){b.guardLimit=b.guardHP=200;b.specialSpent=true}
  if(Q.node==='wand')b.power=50;
+ if(Q.node==='escape')clock=15;
  if(Q.node==='tutor')clock=30;
  if(Q.node==='revive')member(p.role).hp=50;
  prepareHero(p);
@@ -62,7 +64,7 @@ function caseSettle(){
  const [a,b]=players,f=Q.fight;
  if(!a.hp&&b.hp&&clock>0&&caseReplace())return;
  storeHero();
- const passed=Q.node==='tutor'?a.hp>0&&report[0].maxCombo>=3&&report[0].perfect>=2:
+ const passed=Q.node==='escape'?a.hp>0:Q.node==='tutor'?a.hp>0&&report[0].maxCombo>=3&&report[0].perfect>=2:
   Q.node==='rocket'?a.hp>0&&!b.hp:a.hp>0&&a.hp>b.hp;
  win=passed?0:1;score[win]=1;matchOver=true;finishRecord(win);
  phase='ko';counter=2.4;clearKeys();shots=[];rockets=[];stopVoice();stopBgm();stopUlt();stopHarryBgm();sound('ko');
@@ -70,7 +72,8 @@ function caseSettle(){
 }
 function caseResult(){
  Q.summary=Q.fight.summary;
- if(win===0)caseWin();else caseDefeat();
+ if(Q.node==='escape')finishEscape(win===0);
+ else if(win===0)caseWin();else caseDefeat();
  casePush();
 }
 function caseScale(p,amount,mult){
@@ -103,6 +106,7 @@ function caseSkill(action,source=0){
  if(!Q?.fight||phase!=='play'||paused||viewing()||players.some(p=>p.cast)||freeze>0)return;
  if(window.NETROLE==='guest'){window.netChoose?.('skill',action);return}
  const f=Q.fight,[p,b]=players;
+ if(Q.node==='escape'&&action!=='pass')return;
  if(!p.hp||!b.hp)return;
  if(action==='pass'){
   if(source!==f.turn||window.NETROLE==='host'&&!window.NETPEER)return;
@@ -129,7 +133,7 @@ function caseSkill(action,source=0){
  }else if(action==='eat'||action==='throw'){
   const i=action==='throw'?Q.bag.indexOf(1):0;
   if(i<0||!Q.bag.length||f.food)return;
-  const id=Q.bag.splice(i,1)[0];f.food=3;
+  const id=Q.bag.splice(i,1)[0];f.food=3;f.usedFood=id;f.thrown=action==='throw';
   if(action==='throw'){
    takeDamage(b,25);b.stun=Math.max(b.stun,.5);note(b,'硬菜！',.8);
    if(!b.hp){collect(Q.medals,'物理意义上的硬菜');f.chicken=true}
@@ -233,5 +237,5 @@ function caseTick(dt){
 
 function caseSnapshot(){
  const {turn,phase,fee,device,cast,aid,assists,lock,food,protect,swap,resist}=Q.fight;
- return {turn,phase,fee,device,cast,aid,assists,lock,food,protect,swap,resist,bag:Q.bag,health:Q.team.map(m=>m.hp)};
+ return {turn,phase,fee,device,cast,aid,assists,lock,food,protect,swap,resist,usedFood:Q.fight.usedFood,thrown:Q.fight.thrown,bag:Q.bag,health:Q.team.map(m=>m.hp)};
 }

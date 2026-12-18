@@ -23,7 +23,7 @@ function casePersist(){
  catch{caseWarning='浏览器未开放本地存档，请勿刷新'}
 }
 function casePush(){
- Q.rev++;Q.vote=null;caseNext=tick+3.8;
+ Q.rev++;Q.vote=null;caseNext=tick+(Q.scene==='intro'?9:3.8);
  phase='adventure';paused=false;clearKeys();stopBgm();stopUlt();stopHarryBgm();
  casePersist();sync();window.netCase?.();
 }
@@ -58,7 +58,7 @@ function caseRoute(){
  const side=()=>sampleCase(['event','lead','rest','store','pocket','rice']);
  const pair=(a,b)=>shuffled([a,a===b?'event':b]);
  Q.route=[
-  [pair('pocket','lead'),pair('rice','event'),['fish']],
+  [shuffled(['pocket','lead','court']),pair('rice','event'),['fish']],
   [pair('drill','event'),pair('rest','lead'),['bear']],
   [pair('ride','elite'),pair('clinic',side()),['wand']],
   [pair('rocket','drill'),pair('lead','perk'),['warehouse']],
@@ -102,23 +102,28 @@ function newProof(){
 function caseSpeak(scene,next){
  Q.scene=scene;Q.line=0;Q.after=next;Q.page='talk';
 }
+function casePageEnd(){
+ // 序章两幕共九句，旧存档从原句继续。
+ return Q.scene==='intro'?(Q.line<5?5:caseLines.intro.length):Q.line+1;
+}
 function caseDialog(){
  const lines=caseLines[Q.scene];
- Q.log.push(...lines.slice(Q.line,Q.skip?undefined:Q.line+1));
+ Q.log.push(...lines.slice(Q.line,Q.skip?undefined:casePageEnd()));
  Q.log=Q.log.slice(-100);
- if(!Q.skip&&++Q.line<lines.length)return;
+ if(!Q.skip){Q.line=casePageEnd();if(Q.line<lines.length)return}
  Q.skip=false;collect(Q.seen,Q.scene);
  try{localStorage.setItem(caseSlot+'.read.'+Q.scene,'1')}catch{}
  Q.page=Q.after;
  if(Q.page==='prep')casePrep();
 }
 function caseVisit(node){
+ if(node==='ban')node='verify';
  Q.node=node;Q.note=Q.summary='';Q.focus=living()[0].id;
  if(caseLines[node]){
   const after={rice:'shop',store:'shop',ride:'ad',magic:'relicHelp',boss:'offer'}[node]||'prep';
   caseSpeak(node,after);return;
  }
- if(node==='drill'||node==='elite')return casePrep();
+ if(node==='drill'||node==='elite'||node==='court')return casePrep();
  if(node==='rest'){Q.team.forEach(m=>recover(m,50));return caseDone('睡到下课，全队存活队员恢复 50 血。')}
  if(node==='pocket'){Q.money+=20;return caseDone('帮老师搬完两摞资料，获得 20 元。')}
  if(node==='lead')return caseDone(newProof());
@@ -202,11 +207,15 @@ function caseWin(){
   Q.note=(hasRelic(2)?'碎纸机停了！获得冠冕、完整账本和校服合同。':'只抢下了校服合同。晚自习还能回仓库找冠冕。')+(clock>=30?' 速度奖 +30 元。':'');
   Q.page='reward';return;
  }
+ if(k==='verify'){
+  Q.node='ban';caseSpeak('ban','prep');return;
+ }
  if(k==='ban'){Q.page='banChoice';return}
  if(k==='elite')return casePerks();
  if(k==='tutor'){
   Q.tutor=true;Q.team.forEach(m=>recover(m,20));return caseDone('激爆潜能！生命上限 +20，能量获取 +15%，决战初始能量 +20。');
  }
+ if(k==='court'){giveFood(1);return caseDone('望前臣：激爆潜能！这块硬邦邦的鸡排归你了。奖金 15 元，背包满时鸡排折现。')}
  if(k==='drill')return caseDone('体育课合格，领到一张盖着红章的 15 元代金券。');
  recruit(caseFoes[k][0]);
  caseDone(({ride:'小4k 入队。晚自习多一次行动。',rocket:'小勤收起火箭，跟上了队伍。破坏装置的效率翻倍。',star:'豆包加入，可提前看到随机事件。',magic:'哈利加入。每战抵消一次金条投掷。'})[k]);
@@ -214,7 +223,7 @@ function caseWin(){
 function caseDefeat(){
  const k=Q.node;Q.fight=null;
  if(k==='revive'){Object.assign(member(Q.rescue),{hp:0,power:0});Q.node=Q.previous;Q.page=Q.returnTo;Q.note='复活赛失利。瓶盖上写着：谢谢参与。';return}
- if(['rocket','tutor','ride','star','magic','drill','elite'].includes(k)&&living().length){
+ if(['rocket','tutor','ride','star','magic','court','drill','elite'].includes(k)&&living().length){
   return caseDone(k==='rocket'?'警笛响了，小勤被带走了。晚自习还有一次机会。':'挑战未通过。剩下的同学继续调查。');
  }
  if(k==='boss')return endCase('failed');
@@ -250,7 +259,7 @@ function caseEventOptions(add){
 
 // 所有选项由本地状态生成。联机只接收建议的序号，房主执行实际变化。
 function caseOptions(){
- const opts=[],add=(label,desc,action,off=false)=>opts.push({label,desc,action,off});
+ const opts=[],add=(label,desc,action,off=false,food=-1)=>opts.push({label,desc,action,off,food});
  const go=page=>()=>{Q.page=page};
  const done=caseDone;
  const who=member(Q.focus);
@@ -292,7 +301,7 @@ function caseOptions(){
  case 'shop':
   for(const id of Q.node==='rice'?[0,1,4,5]:[2,3,0,1]){
    const [label,price,desc]=foods[id],cost=Math.ceil(price*(Q.node==='rice'&&hasMember(10)?.7:1));
-   add(label+' · ¥'+cost,desc,()=>{Q.money-=cost;Q.bag.push(id);Q.note=label+' 已放入背包'},Q.money<cost||Q.bag.length>=5);
+   add(label+' · ¥'+cost,desc,()=>{Q.money-=cost;Q.bag.push(id);Q.note=label+' 已放入背包'},Q.money<cost||Q.bag.length>=5,id);
   }
   add('离开','背包限 5 格，随时可在地图使用',caseAdvance);break;
  case 'clinic':
@@ -338,7 +347,7 @@ function caseOptions(){
     Q.bag.splice(i,1);
     if(dead){Q.rescue=who.id;Q.previous=Q.node;Q.node='revive';Q.order=[who.id];startCaseFight()}
     else{eatCase(who,id);Q.note=roster[who.id].name+' 使用了'+foods[id][0]}
-   },dead&&(id!==2||!['map','hub'].includes(Q.returnTo)));
+   },dead&&(id!==2||!['map','hub'].includes(Q.returnTo)),id);
   });
   add('返回','继续当前路线',go(Q.returnTo));break;
  case 'lost':case 'ending':
@@ -350,7 +359,16 @@ function caseOptions(){
  return opts;
 }
 function caseRead(scene){try{return localStorage.getItem(caseSlot+'.read.'+scene)==='1'}catch{return false}}
-function doneIntro(note){Q.note=note;Q.page='map';caseCheckpoint=cloneCase(Q)}
+function doneIntro(note){
+ Q.note=note;Q.node='escape';Q.order=[4];startCaseFight();
+}
+function finishEscape(passed){
+ // 序章只结算选择和奖励，保留录音时扭伤的代价。
+ Object.assign(member(4),Q.fight.before);
+ if(passed){Q.wins++;Q.money+=5}
+ Q.note=(passed?'突围成功，捡到 5 元。':'下课铃响，趁人群溜走。')+Q.note;
+ Q.node=null;Q.fight=null;Q.page='map';caseCheckpoint=cloneCase(Q);
+}
 function casePanel(page){
  if(['history','file','bag'].includes(Q.page))return;
  Q.returnTo=Q.page;Q.page=page;
