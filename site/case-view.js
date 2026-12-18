@@ -296,13 +296,8 @@ function drawCaseCombat(){
   }
   cut(x-125,y-46,250,41,5,ink);text(d.name+' '+Math.ceil(d.hp)+' · '+Math.ceil(d.limit)+'s',x,y-25,22,gold);
  }
- if(s){
-  rect(s.x-s.width,ground-22,s.width*2,20,'#ff493ac9');
-  if(s.kind==='统一征订'||s.kind==='一点心意'){
-   for(let j=-1;j<=1;j++)rect(s.x+j*100-24,ground-clamp(s.t*830,0,480),48,15,gold);
-  }
-  cut(453,177,534,59,8,'#611a31');text(s.kind+'  ·  '+(s.kind==='自愿购买'?'起跳躲避':s.kind==='销毁账本'?'攻击保险柜':s.kind==='缝纫机乐队'?'摧毁机器':'离开红区'),720,206,29,paper);
- }
+ if(f.burst)drawVerdictBurst(f.burst);
+ if(s)drawVerdictCast(s);
  if(f.boss){
   const b=players[1];
   text((hasRelic(0)&&Q.relic.length===4?'吸血已封印':'收费 '+Math.max(0,Math.ceil(f.fee))+'s')+(b.shield?'   护盾 '+Math.ceil(b.shield):''),1378,185,23,gold,5,'right');
@@ -328,4 +323,67 @@ function drawCaseCombat(){
  qFit('U 援助 · '+(f.aid?Math.ceil(f.aid)+'s':aid==null?'无':roster[aid].name)+'     I 禁锢 · '+(!hasRelic(3)?'未解锁':f.lock?Math.ceil(f.lock)+'s':'就绪'),36,787,20,569,paper);
  qFit('O 使用 · '+(Q.bag.length?foods[Q.bag[0]][0]:'空')+'    Y 投鸡排 ×'+Q.bag.filter(n=>n===1).length,909,752,22,493,paper);
  qFit('替补  '+(f.line.filter(n=>n!==picks[0]&&member(n).hp>0).map(n=>roster[n].name).join(' / ')||'无'),854,787,20,550,qMuted);
+}
+
+const verdictHints={
+ '一票否决':'走出红区 · 不可格挡','层层加码':'起跳躲避','自愿购买':'起跳躲避',
+ '销毁账本':'攻击保险柜','缝纫机乐队':'摧毁机器','统一征订':'离开红区','一点心意':'起跳或完美格挡'
+};
+function drawVerdictCast(s){
+ const wave=s.kind==='层层加码',stamp=s.kind==='一票否决';
+ const x=s.x,w=s.width,t=clamp(1-s.t/s.duration,0,1),y=ground;
+ const color=wave?'#ffbc33':'#ff503e';
+ ctx.save();
+ if(s.kind!=='销毁账本'&&s.kind!=='缝纫机乐队'){
+  const h=wave?75:stamp?295:110;
+  rect(x-w,y-h,w*2,h,grad(y-h,h,color+'00',color+'35',color+'9a'));
+  for(const edge of [x-w,x+w])rect(edge-2,y-h,4,h,color);
+  rect(x-w,y-13,w*2,13,'#58142a');
+  rect(x-w*t,y-11,w*t*2,9,color);
+ }
+ if(stamp){
+  const cy=289+245*t**5;
+  ctx.save();ctx.translate(x,cy);ctx.rotate(-.09*(1-t));
+  ctx.shadowColor='#fa3514';ctx.shadowBlur=18;
+  cut(-97,-42,194,84,10,'#ffd06a');cut(-93,-38,186,76,8,'#99132b');
+  ctx.shadowBlur=0;ctx.strokeStyle='#ffae58';ctx.lineWidth=2;ctx.strokeRect(-85,-31,170,62);
+  text('否  决',0,0,48,'#fff1bd',0,'center',2);
+  ctx.restore();
+  for(const side of [-1,1])for(let j=0;j<3;j++){
+   const a=x+side*(w-22),b=cy+55+j*21;
+   poly([a-13,b,a,b+7,a+13,b,a,b+16],'#ffdf77',3);
+  }
+ }else if(wave){
+  for(let j=0;j<18;j++){
+   const a=40+j*80,b=y-18;
+   poly([a-31,b,a,b-10-50*t*t,a+31,b],'#fff0ad',3,'#e76214');
+  }
+ }else if(s.kind==='统一征订'||s.kind==='一点心意'){
+  for(let j=-1;j<=1;j++){
+   const a=x+j*100,b=y-55-360*(1-t*t)+Math.abs(j)*18;
+   rect(a-23,b-80,46,80,grad(b-80,80,'#ffd34b00','#ff8b1a9e'));
+   poly([a-32,b+13,a-21,b-12,a+21,b-12,a+32,b+13],'#ffb820',6);
+   rect(a-19,b-11,38,5,'#fff4c1');
+  }
+ }
+ const label=s.kind+(wave?'  '+(3-s.left)+'/2':'')+'  ·  '+verdictHints[s.kind];
+ cut(453,174,534,66,8,color);cut(456,177,528,60,6,'#381125');
+ text(label,720,203,28,paper);rect(460,229,520*t,5,color);
+ ctx.restore();
+}
+function drawVerdictBurst(s){
+ const k=clamp(s.t/.38,0,1),wave=s.kind==='层层加码';
+ ctx.save();ctx.globalAlpha=k;
+ if(wave){
+  rect(0,ground-75,W,75,grad(ground-75,75,'#fc8c1500','#ff9f36','#fff6a9'));
+  for(let i=0;i<38;i++){
+   const x=i*39,y=ground-22-(1-k)*(80+(i*47)%145);
+   poly([x,y,x+9,y-21,x+16,y,x+5,y+10],gold,2,'#a42612');
+  }
+ }else if(s.kind==='一票否决'){
+  ctx.translate(s.x,ground-100);ctx.rotate(-.16);
+  ctx.strokeStyle='#bc1023';ctx.lineWidth=9;
+  ctx.strokeRect(-118,-52,236,104);text('否 决',0,0,65,'#cf142a',5,'center',3);
+ }
+ ctx.restore();
 }

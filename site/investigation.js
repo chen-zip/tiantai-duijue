@@ -67,8 +67,7 @@ function caseRoute(){
  Q.path=[];Q.stage=0;
 }
 function caseChapter(){
- Q.chapter++;Q.node=null;Q.note='章节完成 · 所有存活队员恢复 40 血';
- Q.team.forEach(m=>recover(m,40));
+ Q.chapter++;Q.node=null;Q.note='章节完成 · 体力保留，休息或使用食物可继续恢复';
  caseRoute();
  if(Q.chapter===5){Q.actions=hasMember(7)?4:3;caseSpeak('last','hub')}
  else Q.page='map';
@@ -172,12 +171,18 @@ function caseAlbum(){try{return JSON.parse(localStorage.getItem(caseSlot+'.album
 function caseWin(){
  const k=Q.node,f=Q.fight,player=players[0];
  Q.wins++;Q.money+=k==='elite'?25:15;
- for(const m of Q.team){
-  if(f.used.includes(m.id)){
-   recover(m,10+(hasBoost(3)?10:0)+(m.id===player.role&&hasRelic(0)?10:0));
-  }else recover(m,15);
+ if(k!=='revive'&&k!=='boss'){
+  const healed=[];
+  for(const id of f.used){
+   const m=member(id);
+   if(m.hp<=0)continue;
+   const before=m.hp;
+   const bonus=id===player.role?((hasRelic(0)?10:0)+(f.noHit?10:0)):0;
+   recover(m,18+(hasBoost(3)?10:0)+bonus);
+   if(m.hp>before)healed.push(roster[id].name+' +'+Math.round(m.hp-before));
+  }
+  if(healed.length)Q.summary+=' · 恢复 '+healed.join('、');
  }
- if(f.noHit)recover(member(player.role),20);
  Q.fight=null;
  if(k==='boss'){
   if(f.chicken)collect(Q.medals,'食堂的复仇');

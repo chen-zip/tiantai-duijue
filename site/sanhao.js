@@ -1,6 +1,6 @@
 'use strict';
 // 形态在实际发动时确定。计时用战斗帧，特写、暂停、命中停顿不消耗护盾周期。
-const YARU={cut:Math.round(1.3/step),gap:20,reach:30,threshold:50,period:Math.round(10/step),shield:30};
+const YARU={cut:Math.round(1.3/step),gap:20,reach:30,threshold:50,period:Math.round(8/step),shield:30};
 const forms={
  light:{name:'光形态',title:'得寸进尺',subtitle:'得陇望蜀',color:'#ffe474',tone:830},
  dark:{name:'暗形态',title:'狗急跳墙',subtitle:'瓦碎',color:'#e093ff',tone:105},
@@ -60,7 +60,7 @@ function formVisual(p,top,height){
 }
 function formMeter(p,x){
  const f=forms[p.form],light=p.form==='light',human=p.form==='human';
- const label=light?'攻击距离 +30':human&&p.cast?'每 10 秒 30 盾':human?'盾 '+Math.ceil(p.shield)+' · '+(Math.ceil(p.shieldClock*step*10)/10).toFixed(1)+'s':
+ const label=light?'攻击距离 +30':human&&p.cast?'每 8 秒 30 盾':human?'盾 '+Math.ceil(p.shield)+' · '+(Math.ceil(p.shieldClock*step*10)/10).toFixed(1)+'s':
    (p.revive?'留命 1 次':'留命已用')+' · 伤害 ×3';
  cut(x-146,113,292,30,5,ink);
  text(f.name,x-104,128,19,f.color,0,'center',1);
@@ -72,7 +72,7 @@ function formBanner(p){
  if(!p.cast)return;
  const dual=players.every(q=>q.yaru&&q.cast);
  const hint=p.form==='light'?'距离 +30   /   发动时斩杀低于 50 血的对手':
-  p.form==='dark'?'伤害 ×3    承伤 ×1.5    首次致命保留 1 血':'每 10 秒补至 30 点护盾';
+  p.form==='dark'?'伤害 ×3    承伤 ×1.5    首次致命保留 1 血':'每 8 秒补至 30 点护盾';
  ctx.save();
  ctx.globalAlpha=clamp(Math.min(t/.12,p.cast*step/.15),0,1);
  ctx.translate(dual?(p.i?1080:360):720,391);

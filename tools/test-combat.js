@@ -163,12 +163,12 @@ function checks(){
  requestSpecial(a);requestSpecial(b);run(1+YARU.cut);
  assert.equal(b.hp,1);assert.ok(!b.revive);assert.equal(a.form,'light');
  [a,b]=activate(110,100);run(YARU.cut);
- run(1199);assert.equal(a.shield,0);run(1);assert.equal(a.shield,30);
+ run(959);assert.equal(a.shield,0);run(1);assert.equal(a.shield,30);
  takeDamage(a,12);assert.equal(a.hp,110);assert.equal(a.shield,18);
- run(1200);assert.equal(a.shield,30);
+ run(960);assert.equal(a.shield,30);
  const formPacket=JSON.parse(JSON.stringify(netSnap()));
  a.form=null;a.shield=0;netApply(formPacket,step);
- assert.equal(a.form,'human');assert.equal(a.shieldClock,1200);assert.equal(a.shield,30);
+ assert.equal(a.form,'human');assert.equal(a.shieldClock,960);assert.equal(a.shield,30);
  assert.equal(takeDamage(a,40),10);assert.equal(a.hp,100);
  assert.ok(!voiceFiles.yaru);
 
@@ -397,7 +397,10 @@ function campaignChecks(){
  tea();phase='play';clock=0;checkDuelEnd();counter=0;update(step);
  page('map');assert.equal(member(10).hp,0);
  tea();finish();page('map');assert.equal(member(10).hp,100);assert.equal(Q.stage,0);
- fight('drill');pick('lead');next();member(10).hp=0;fight('bear');
+ pick('drill');caseCommand(0);players[0].hp=100;Q.fight.noHit=false;finish();
+ assert.equal(member(4).hp,128);assert.equal(member(10).hp,100);next();
+ pick('lead');next();member(10).hp=0;fight('bear');
+ assert.equal(member(4).hp,166); // 18 基础、10 金杯、10 无伤，无章末全体恢复
  assert.equal(member(10).hp,0);
  pick('ride');caseCommand(0);caseCommand(0);finish();next();
  pick('clinic');last();fight('wand');
@@ -414,6 +417,20 @@ function campaignChecks(){
  const boss=players[1],f=Q.fight;
  players[0].shield=0;boss.hp=575;f.fee=0;caseTick(step);assert.equal(boss.hp,575);
  const relic=Q.relic.pop();caseTick(step);assert.equal(boss.hp,605);Q.relic.push(relic);
+ assert.equal(boss.cap,caseBossLife()-80);
+ const hero=players[0];
+ hero.x=300;hero.guard=true;hero.hp=200;
+ f.cast={kind:'一票否决',width:175,x:hero.x,dir:-1,t:0};caseTick(step);
+ assert.ok(hero.hp<200);const afterStamp=hero.hp;
+ f.cast={kind:'一票否决',width:175,x:hero.x+180,dir:-1,t:0};caseTick(step);
+ assert.equal(hero.hp,afterStamp);boss.stun=0;
+ f.cast={kind:'层层加码',width:720,x:720,dir:-1,t:0,left:2};
+ hero.y=100;caseTick(step);assert.equal(hero.hp,afterStamp);assert.equal(f.cast.left,1);
+ const packet=JSON.parse(JSON.stringify(netSnap()));
+ f.cast=null;netApply(packet,step);assert.equal(f.cast.kind,'层层加码');
+ f.cast.t=0;hero.y=0;caseTick(step);assert.ok(hero.hp<afterStamp);assert.equal(f.cast,null);
+ boss.stun=1;boss.ban=1;f.pressure=135;caseTick(step);assert.equal(boss.armor,0);
+ boss.ban=0;caseTick(step);assert.ok(boss.armor>0);assert.equal(boss.stun,0);
  players[0].hp=0;checkDuelEnd();assert.equal(players[1],boss);
  assert.equal(boss.hp,605);assert.equal(players[0].role,1);
  finish();page('ending');assert.equal(caseSave().run.ending,'truth');

@@ -1,5 +1,5 @@
 'use strict';
-const caseBossLife=()=>[800,800,800,800,900,1000,1080][living().length]??1200;
+const caseBossLife=()=>900+Math.max(0,living().length-3)*125;
 const caseTurn=()=>Q?.fight?.turn||0;
 const fightKeys=i=>keys[i||caseTurn()];
 const caseMax=p=>p.cap||MAX_HP;
@@ -9,7 +9,7 @@ function startCaseFight(){
  const cap=boss?caseBossLife()-(hasProof(2)?80:0):hp;
  Q.page='fight';Q.rev++;Q.vote=null;
  Q.fight={boss,cap,level,line,used:[],assists:[],protect:0,aid:0,lock:0,resist:0,drink:0,
-  turn:window.NETROLE&&!window.NETPEER?0:Q.turn||0,noHit:true,elapsed:0,phase:1,fee:10,remote:0,cool:2.6,last:'',shields:[],guard:hasMember(5),
+  turn:window.NETROLE&&!window.NETPEER?0:Q.turn||0,noHit:true,elapsed:0,phase:1,fee:10,remote:0,cool:1.2,pressure:0,reprieve:0,last:'',shields:[],guard:hasMember(5),
   device:Q.node==='warehouse'?{name:'碎纸机',x:735,hp:50,limit:35}:null};
  if(Q.node==='escape')Q.fight.before=cloneCase(member(4));
  picks=[line[0],enemy];bot=true;setup();sync();
@@ -80,7 +80,7 @@ function caseScale(p,amount,mult){
  const [a,b]=players;
  if(!p.i){
   if(Q.fight.protect>0)return 0;
-  return amount*mult*(hasRelic(0)?.85:1)*(b.boss&&hasProof(4)?.9:1)*(b.boss&&Q.fight.phase===3?1.25:1);
+  return amount*mult*(hasRelic(0)?.85:1)*(b.boss&&hasProof(4)?.9:1)*(b.boss?[0,1.15,1.3,1.5][Q.fight.phase]:1);
  }
  const plus=(hasRelic(1)?.15:0)+(hasBoost(1)?.08:0)+(hasBoost(4)&&a.hp<.3*a.cap?.25:0)
   +(hasBoost(8)&&living().length===1?.35:0)+(a.extra||0);
@@ -91,8 +91,9 @@ function caseHit(p,damage){
  if(!p.i&&!p.hp&&hasBoost(10)&&!Q.usedLife){
   Q.usedLife=true;p.hp=40;note(p,'逆天改命',1);
  }
+ if(p.boss&&damage>0&&!Q.fight.reprieve)Q.fight.pressure+=damage;
  if(p.boss&&Q.fight.barrier&&!p.shield){
-  Q.fight.barrier=false;p.stun=1.5;note(p,'金钱护盾击破',1.5);
+  Q.fight.barrier=false;p.armor=0;p.stun=1.5;Q.fight.pressure=0;Q.fight.reprieve=2;note(p,'金钱护盾击破',1.5);
  }
 }
 function caseControl(b,seconds){
@@ -162,7 +163,7 @@ function hitCaseDevice(){
 }
 function caseTick(dt){
  const f=Q.fight,[a,b]=players;
- for(const k of ['protect','aid','lock','resist','drink','remote','food','cool'])if(f[k])f[k]=Math.max(0,f[k]-dt);
+ for(const k of ['protect','aid','lock','resist','drink','remote','food','cool','reprieve'])if(f[k])f[k]=Math.max(0,f[k]-dt);
  f.elapsed+=dt;
  if(!a.hp||!b.hp)return;
  if(f.barrier&&b.shieldTicks===1)f.barrier=false;
@@ -178,6 +179,8 @@ function caseTick(dt){
   }
  }
  if(!b.boss)return;
+ f.pressure=Math.max(0,f.pressure-22*dt);
+ if(f.burst&&(f.burst.t-=dt)<=0)f.burst=null;
  if(Q.relic.length<4&&(f.fee-=dt)<=0&&!f.protect){
   f.fee=10;const amount=takeDamage(a,20);
   if(amount)b.hp=Math.min(b.cap,b.hp+30);
@@ -185,12 +188,27 @@ function caseTick(dt){
  }
  const fraction=b.hp/b.cap;
  f.phase=Math.max(f.phase,fraction<=.3?3:fraction<=.7?2:1);
- if(b.freeze||b.ban||b.stun||b.broken||f.protect)return;
+ if(b.freeze||b.ban||b.broken||f.protect)return;
+ // 连续压制触发短霸体，破防、禁锢和封号期间不能反击。
+ if(f.pressure>=120&&!f.reprieve){
+  f.pressure=0;f.reprieve=7;
+  b.armor=Math.round(1.05/step);b.stun=0;b.dx=0;
+  f.cool=0;note(b,'拍板反击 · 霸体',1);
+ }
+ if(b.stun)return;
  if(f.cast){
   const s=f.cast;s.t-=dt;if(s.t>0)return;
-  f.cast=null;f.cool=2.6;
+  f.cast=null;f.cool=[0,2.1,1.7,1.25][f.phase];
+  f.burst={kind:s.kind,x:s.x,width:s.width,t:.38};
   const inLane=Math.abs(a.x-s.x)<s.width;
-  if(s.kind==='销毁账本'){
+  if(s.kind==='一票否决'){
+   if(inLane){
+    takeDamage(a,34);a.stun=.32;a.dx=sign(a.x-s.x)*470;
+   }else b.stun=.55;
+  }else if(s.kind==='层层加码'){
+   if(a.y<75&&!a.dash){takeDamage(a,24);a.vy=445;a.stun=.25}
+   if(--s.left>0){s.t=s.duration=.98;f.cast=s}else b.stun=.6;
+  }else if(s.kind==='销毁账本'){
    f.device={x:720,name:'保险柜',hp:100,limit:8};f.cool=8;
   }else if(s.kind==='自愿购买'){
    const hit=a.y<95&&inLane;
@@ -199,7 +217,7 @@ function caseTick(dt){
    else b.stun=1;
   }else if(s.kind==='统一征订'){
    if(inLane)takeDamage(a,a.guard?6:12,a.guard);
-   if(--s.left>0){s.t=.85;s.x=clamp(a.x,180,1260);f.cast=s}else b.stun=.65;
+   if(--s.left>0){s.t=s.duration=.85;s.x=clamp(a.x,180,1260);f.cast=s}else b.stun=.65;
   }else if(s.kind==='缝纫机乐队'){
    f.device={x:720,name:'缝纫机',hp:60,limit:11,pulse:2};
   }else if(s.kind==='一点心意'){
@@ -213,7 +231,7 @@ function caseTick(dt){
  }
  if(f.cool>0||b.action||b.block)return;
  if(!f.shields.includes(f.phase)){
-  f.shields.push(f.phase);b.shield=hasProof(0)?50:80;b.shieldTicks=960;f.barrier=true;f.cool=2;
+  f.shields.push(f.phase);b.shield=75+20*f.phase-(hasProof(0)?30:0);b.shieldTicks=960;f.barrier=true;f.cool=.75;
   note(b,'金钱护体',1);return;
  }
  let kind;
@@ -222,20 +240,25 @@ function caseTick(dt){
   if(hasProof(5)){note(b,'原件已备份！',2);b.stun=3;return}
   kind='销毁账本';
  }else{
-  const pool=['自愿购买','一点心意'];
-  if(f.phase>=2)pool.push('统一征订','缝纫机乐队');
+  const pool=['自愿购买','一点心意','一票否决'];
+  if(f.phase>=2)pool.push('统一征订','缝纫机乐队','层层加码');
+  if(f.device?.hp>0)pool.splice(pool.indexOf('缝纫机乐队'),1);
   const choices=pool.filter(k=>k!==f.last&&(!f.remote||k==='自愿购买')&&(!f.until?.[k]||f.until[k]<=f.elapsed));
   if(!choices.length)return;
-  kind=sampleCase(choices);
+  kind=choices.includes('一票否决')&&a.guard?'一票否决':sampleCase(choices);
  }
  const dir=sign(a.x-b.x)||1,charge=kind==='自愿购买',w=hasProof(3)?205:255;
- f.cast={kind,dir,x:charge?b.x+dir*w:a.x,width:charge?w:160,t:charge?.8:kind==='一点心意'?.58:1,left:hasProof(1)?3:4};
- f.last=kind;if(!charge)f.remote=6;
- f.until??={};f.until[kind]=f.elapsed+({'自愿购买':12,'一点心意':7,'统一征订':22,'缝纫机乐队':25}[kind]||60);
+ const wave=kind==='层层加码',stamp=kind==='一票否决';
+ const duration=charge?.72:stamp?.9:kind==='一点心意'?.58:wave?1.1:1;
+ f.cast={kind,dir,x:wave?W/2:charge?b.x+dir*w:a.x,width:wave?W/2:charge?w:stamp?175:160,
+  t:duration,duration,left:wave?2:hasProof(1)?3:4};
+ if(stamp||wave)b.armor=Math.max(b.armor,Math.ceil(duration/step));
+ f.last=kind;if(!charge)f.remote=4.5;
+ f.until??={};f.until[kind]=f.elapsed+({'自愿购买':7,'一点心意':7,'统一征订':18,'缝纫机乐队':21,'一票否决':10,'层层加码':15}[kind]||60);
  b.guard=false;b.dx=b.speed=0;sound('charge');
 }
 
 function caseSnapshot(){
  const {turn,phase,fee,device,cast,aid,assists,lock,food,protect,swap,resist}=Q.fight;
- return {turn,phase,fee,device,cast,aid,assists,lock,food,protect,swap,resist,usedFood:Q.fight.usedFood,thrown:Q.fight.thrown,bag:Q.bag,health:Q.team.map(m=>m.hp)};
+ return {burst:Q.fight.burst||null,turn,phase,fee,device,cast,aid,assists,lock,food,protect,swap,resist,usedFood:Q.fight.usedFood,thrown:Q.fight.thrown,bag:Q.bag,health:Q.team.map(m=>m.hp)};
 }
