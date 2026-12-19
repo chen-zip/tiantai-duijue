@@ -437,6 +437,25 @@ function campaignChecks(){
  players[0].hp=0;checkDuelEnd();assert.equal(players[1],boss);
  assert.equal(boss.hp,605);assert.equal(players[0].role,1);
  finish();page('ending');assert.equal(caseSave().run.ending,'truth');
+ assert.equal(Q.hard,false);
+ caseCommand(0);page('cover');
+ caseCommand(2);page('confirm');caseCommand(0);page('cover');
+ assert.equal(caseSave().run.ending,'truth');
+ const old=caseSave();delete old.run.hard;delete old.checkpoint.hard;
+ save.set(caseSlot,JSON.stringify(old));caseCommand(0);page('ending');
+ assert.equal(Q.hard,false);assert.deepEqual(caseEncounter('fish'),[10,150,0]);
+ caseCommand(0);caseCommand(2);caseCommand(1);assert.equal(Q.hard,true);
+ exitCase();openCase();caseCommand(0);assert.equal(Q.hard,true);
+ assert.equal(caseCheckpoint.hard,true);
+ assert.deepEqual(caseEncounter('fish'),[10,173,1]);
+ assert.deepEqual(caseEncounter('wand'),[3,230,2]);
+ assert.deepEqual(caseEncounter('escape'),[2,75,1]);
+ Q.proof=[0,1,2,3,4,5];Q.relic=[0,1,2,3];
+ Q.node='boss';casePrep();startCaseFight();phase='play';
+ assert.equal(players[1].cap,1020);assert.equal(Q.fight.level,2);
+ Q.fight.pressure=100;Q.fight.fee=0;players[1].hp=950;caseTick(step);
+ assert.equal(players[1].hp,950);assert.equal(Q.fight.reprieve,5);
+ finish(0);caseCommand(0);assert.equal(Q.hard,true);
  exitCase();assert.equal(Q,null);assert.equal(arenaIndex(),1);
  console.log('Story route, retries, revival, relics, boss relay and save checks passed.');
 }

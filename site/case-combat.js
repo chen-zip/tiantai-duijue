@@ -1,12 +1,18 @@
 'use strict';
-const caseBossLife=()=>900+Math.max(0,living().length-3)*125;
+const caseBossLife=()=>(Q.hard?1100:900)+Math.max(0,living().length-3)*(Q.hard?170:125);
+// 备战和实战共用数值。生存教学和复活赛保持原血量。
+function caseEncounter(node=Q.node){
+ const [id,hp,level]=caseFoes[node];
+ const cap=node==='boss'?caseBossLife()-(hasProof(2)?80:0):
+  Q.hard&&!['escape','tutor','revive'].includes(node)?Math.round(hp*1.15):hp;
+ return [id,cap,Q.hard?Math.min(2,level+1):level];
+}
 const caseTurn=()=>Q?.fight?.turn||0;
 const fightKeys=i=>keys[i||caseTurn()];
 const caseMax=p=>p.cap||MAX_HP;
 function startCaseFight(){
- const [enemy,hp,level]=caseFoes[Q.node],boss=Q.node==='boss';
+ const [enemy,cap,level]=caseEncounter(),boss=Q.node==='boss';
  const line=boss?Q.order.slice():Q.order.slice(0,3);
- const cap=boss?caseBossLife()-(hasProof(2)?80:0):hp;
  Q.page='fight';Q.rev++;Q.vote=null;
  Q.fight={boss,cap,level,line,used:[],assists:[],protect:0,aid:0,lock:0,resist:0,drink:0,
   turn:window.NETROLE&&!window.NETPEER?0:Q.turn||0,noHit:true,elapsed:0,phase:1,fee:10,remote:0,cool:1.2,pressure:0,reprieve:0,last:'',shields:[],guard:hasMember(5),
@@ -190,15 +196,15 @@ function caseTick(dt){
  f.phase=Math.max(f.phase,fraction<=.3?3:fraction<=.7?2:1);
  if(b.freeze||b.ban||b.broken||f.protect)return;
  // 连续压制触发短霸体，破防、禁锢和封号期间不能反击。
- if(f.pressure>=120&&!f.reprieve){
-  f.pressure=0;f.reprieve=7;
+ if(f.pressure>=(Q.hard?90:120)&&!f.reprieve){
+  f.pressure=0;f.reprieve=Q.hard?5:7;
   b.armor=Math.round(1.05/step);b.stun=0;b.dx=0;
   f.cool=0;note(b,'拍板反击 · 霸体',1);
  }
  if(b.stun)return;
  if(f.cast){
   const s=f.cast;s.t-=dt;if(s.t>0)return;
-  f.cast=null;f.cool=[0,2.1,1.7,1.25][f.phase];
+  f.cast=null;f.cool=[0,2.1,1.7,1.25][f.phase]*(Q.hard?.75:1);
   f.burst={kind:s.kind,x:s.x,width:s.width,t:.38};
   const inLane=Math.abs(a.x-s.x)<s.width;
   if(s.kind==='一票否决'){
@@ -242,6 +248,7 @@ function caseTick(dt){
  }else{
   const pool=['自愿购买','一点心意','一票否决'];
   if(f.phase>=2)pool.push('统一征订','缝纫机乐队','层层加码');
+  if(Q.hard&&f.phase===1)pool.push('层层加码');
   if(f.device?.hp>0)pool.splice(pool.indexOf('缝纫机乐队'),1);
   const choices=pool.filter(k=>k!==f.last&&(!f.remote||k==='自愿购买')&&(!f.until?.[k]||f.until[k]<=f.elapsed));
   if(!choices.length)return;
@@ -253,8 +260,8 @@ function caseTick(dt){
  f.cast={kind,dir,x:wave?W/2:charge?b.x+dir*w:a.x,width:wave?W/2:charge?w:stamp?175:160,
   t:duration,duration,left:wave?2:hasProof(1)?3:4};
  if(stamp||wave)b.armor=Math.max(b.armor,Math.ceil(duration/step));
- f.last=kind;if(!charge)f.remote=4.5;
- f.until??={};f.until[kind]=f.elapsed+({'自愿购买':7,'一点心意':7,'统一征订':18,'缝纫机乐队':21,'一票否决':10,'层层加码':15}[kind]||60);
+ f.last=kind;if(!charge)f.remote=Q.hard?3.4:4.5;
+ f.until??={};f.until[kind]=f.elapsed+({'自愿购买':7,'一点心意':7,'统一征订':18,'缝纫机乐队':21,'一票否决':10,'层层加码':15}[kind]||60)*(Q.hard?.75:1);
  b.guard=false;b.dx=b.speed=0;sound('charge');
 }
 
