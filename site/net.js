@@ -6,11 +6,14 @@
 const WS_URL = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
 const CODE_LEN = 4;
 const localOnly = ['localhost', '127.0.0.1', '[::1]', '0.0.0.0'].includes(location.hostname);
-const copyLabel = localOnly ? '复制房间码' : '复制邀请链接';
+const copyLabel = localOnly ? '复制房间码' : '复制对战链接';
 
 let ws = null, role = null, code = '', peerIn = false, lastKeyStr = '', rtt = 0, pinging = null;
 let snapTimer = null, connectSeq = 0, pendingMatch = null, wantRoom = '';
 
+let crowd = 0;
+const remote = () => role === 'guest' || role === 'viewer';
+const streaming = () => role === 'host' && (peerIn || crowd > 0);
 window.NETROLE = null;
 window.NETPEER = false;
 window.NETKEYS = new Set();
@@ -35,6 +38,11 @@ const gameKeys = new Set([...valid, 'Enter', 'Space', 'Escape', 'KeyC', 'KeyQ', 
 const physical = new Set();
 function routeKey(e) {
   const k = aliases[e.code] || e.code;
+  if ($('modePicker').open || e.target.tagName==='INPUT'||phase==='adventure') return;
+  if (role === 'viewer' && !['KeyM','KeyV','KeyZ','F2','Tab'].includes(k)) {
+    if (e.target.closest?.('nav,#netpanel,#netbtn')) return;
+    e.stopImmediatePropagation(); return;
+  }
   if (role === 'host' && peerIn && guestKeys.has(k)) {
     e.stopImmediatePropagation();
     if (e.target.tagName !== 'INPUT') e.preventDefault();
@@ -49,7 +57,7 @@ function routeKey(e) {
   }
   if (role !== 'guest' || !gameKeys.has(k) || k === 'KeyM' || k === 'KeyV') return;
   e.stopImmediatePropagation();
-  if (e.target.tagName === 'INPUT' && e.type === 'keydown') return;
+  if (e.target.closest?.('#netpanel,#netbtn') && ['Space','Enter'].includes(k)) return;
   e.preventDefault();
   if (!guestKeys.has(k) || e.repeat) return;
   if (e.type === 'keydown') {
@@ -110,10 +118,16 @@ const CSS = `
  transition:opacity .25s,transform .25s;box-shadow:0 6px 20px #000a;white-space:nowrap}
 #nethint.show{opacity:1;transform:translate(-50%,0)}
 #nethint.warn{border-color:#e08a4b;color:#ffd3a8}
+body.netguest main.waitingRoom::after{content:'等待房主选择模式';position:absolute;top:77%;left:50%;transform:translateX(-50%);padding:.7cqw 1.65cqw;background:#19132ded;color:#ffe57c;font-size:1.6cqw;border:.14cqw solid #a1845a}
+body.netviewer main.waitingRoom::after{content:'观战席 · 等待房主开局'}
+body.netviewer #start,body.netviewer #instructions,body.netviewer #exitSelect,body.netviewer #changeMode,body.netviewer #undoPair,body.netviewer #relay{display:none!important}
+body.netviewer #choices{pointer-events:none}
+body.netviewer #netbtn{color:#ffdf72;border-color:#e4ae44}
+#netpanel #npWatch{color:#ffdc72;border-color:#936737;background:#32263a}
 body.netguest main:not(.selecting) #start,body.netguest #mode,body.netguest #choose,body.netguest #peek,body.netguest #rightPeek,body.netguest #help{display:none}
 body.netguest .selecting #start i{display:none}
 body:has(main.selecting) #netbtn{bottom:auto;top:max(6px,calc((100dvh - min(56.25vw,100dvh))/2 + min(3.5vw,6.2dvh) - 18px))}
-body:has(main.selecting #changeMode:not([hidden])) #netbtn{right:calc(50vw - min(30vw,53.33dvh))}
+body:not(.netviewer):has(main.selecting #changeMode:not([hidden])) #netbtn{right:calc(50vw - min(30vw,53.33dvh))}
 @media(max-width:700px),(max-height:390px){
  body:has(main.selecting) #netbtn{padding:4px 6px;gap:3px;font-size:11px;border-width:1px}
 }
@@ -123,7 +137,7 @@ const style = document.createElement('style'); style.textContent = CSS; document
 
 /* ── DOM ── */
 const btn = document.createElement('button');
-btn.id = 'netbtn'; btn.innerHTML = '<i class="dot"></i><span>联机</span>';
+btn.id = 'netbtn'; btn.innerHTML = '<i class="dot"></i><span>联机 / 观战</span>';
 document.body.appendChild(btn);
 
 const panel = document.createElement('div');
@@ -134,14 +148,17 @@ panel.innerHTML = `
   <button id="npCreate" class="primary">创建房间</button>
   <div class="seg">或加入好友的房间</div>
   <input id="npCode" maxlength="8" placeholder="房间码" autocomplete="off" spellcheck="false">
-  <button id="npJoin">加入房间</button>
+  <button id="npJoin">加入对战 · 2P</button>
+  <button id="npWatch">进入观战</button>
 </div>
 <div id="npRoom" style="display:none">
   <div class="tip" id="npRoleTip">把房间码发给好友</div>
   <div class="code" id="npCodeShow">----</div>
   <button id="npCopy" class="primary">复制邀请链接</button>
+  <button id="npCopyWatch">复制观战链接</button>
   <div class="tip" id="npLocal">本机网址仅自己可用。好友需先打开房主的局域网地址，再输入房间码。</div>
   <div class="stat"><span id="npState">等待对手加入…</span><span id="npRtt"></span></div>
+  <div id="npCrowd" class="tip"></div>
   <button id="npLeave" class="ghost">断开房间</button>
 </div>`;
 document.body.appendChild(panel);
@@ -159,16 +176,26 @@ function toast(msg, warn) {
   hintTimer = setTimeout(() => hint.classList.remove('show'), 2600);
 }
 function setState(msg) { const el = $('npState'); if (el) el.textContent = msg; }
+function displayAudience(){
+  $('npCrowd').textContent = '正在观战 · ' + crowd + ' 人';
+  btn.querySelector('span').textContent = role ? (role==='viewer'?'观战中 · ': '房间 ') + code + (crowd && role!=='viewer'?' · '+crowd+' 人观战':'') : '联机 / 观战';
+}
 function showRoom(on) {
   $('npMain').style.display = on ? 'none' : '';
   $('npRoom').style.display = on ? '' : 'none';
   btn.classList.toggle('on', on);
-  document.body.classList.toggle('netguest', role === 'guest');
-  $('npCopy').style.display = role === 'guest' ? 'none' : '';
+  if (remote() && $('modePicker').open) $('modePicker').close();
+  document.body.classList.toggle('netguest', remote());
+  document.body.classList.toggle('netviewer', role === 'viewer');
+  if (!on) crowd = 0;
+  displayAudience();
+  $('npCopy').style.display = remote() ? 'none' : '';
+  $('npCopyWatch').style.display = localOnly || role !== 'host' ? 'none' : '';
+  $('npLeave').textContent = role === 'viewer' ? '退出观战' : '断开房间';
   $('npLocal').hidden = !localOnly || role !== 'host';
 }
 window.netChoose = (action, index) => {
-  if (role === 'guest' && phase === 'select') raw({ t: 'choose', action, index });
+  if (role === 'guest' && (phase === 'select'||Q)) raw({ t: 'choose', action, index, rev:Q?.rev });
 };
 
 /* ── 连接 ── */
@@ -213,8 +240,18 @@ function onMessage(d) {
       $('npRoleTip').textContent = '1P 房主 · J 拳 / K 腿 / L 必杀';
       $('npCopy').textContent = copyLabel;
       setState('等待对手加入…');
-      showRoom(true); startSnapLoop(); sync();
+      showRoom(true); startSnapLoop(); sendMatchIfPlaying(); sync();
       toast('房间已创建 · 码 ' + code);
+      break;
+    case 'crowd':
+      crowd = d.count; displayAudience(); break;
+    case 'watching':
+      role = window.NETROLE = 'viewer'; code = d.code;
+      $('npCodeShow').textContent = code;
+      $('npRoleTip').textContent = '观战席 · 仅观看，可随时退出';
+      setState('观战中');
+      bot = false; _setup(true); sync(); showRoom(true);
+      panel.classList.remove('show'); toast('已进入观战席 · '+code);
       break;
     case 'joined':
       role = 'guest'; window.NETROLE = 'guest'; code = d.code;
@@ -229,7 +266,7 @@ function onMessage(d) {
     case 'peer':
       peerIn = d.state === 'joined'; window.NETPEER = peerIn;
       if (peerIn) {
-        if (role === 'host') { bot = false; ready.fill(false); sync(); }
+        if (role === 'host') { bot = !!Q; ready.fill(false); sync(); }
         setState(role === 'host' ? '对手已加入 ✔' : '已连接房主 ✔');
         toast(role === 'host' ? '对手已加入，可以开始对战' : '已连接房主');
         if (role === 'host') sendMatchIfPlaying();
@@ -237,7 +274,7 @@ function onMessage(d) {
         setState('对手已离开');
         for (const k of window.NETKEYS) { held.delete(k); pressed.delete(k); }
         window.NETKEYS.clear();
-        if (role === 'host') { bot = true; sync(); toast('对手已离开，已切换为电脑陪练', true); }
+        if (role === 'host') { bot = true; if(Q){Q.turn=0;if(Q.fight)Q.fight.turn=0;window.netCase()} sync(); toast(Q?'队友离开，房主接手':'对手已离开，已切换为电脑陪练', true); }
         else toast('房主已离开房间', true);
       }
       break;
@@ -276,10 +313,10 @@ function onMessage(d) {
       break;
     }
     case 's':
-      if (role === 'guest') window.NETLAST = d.d;
+      if (remote()) { window.NETLAST = d.d; if (role==='viewer') bot=!!d.d.bot; }
       break;
     case 'm':
-      if (role === 'guest') applyMatch(d.d);
+      if (remote()) applyMatch(d.d);
       break;
     case 'x':
       _sound(d.n);
@@ -288,18 +325,24 @@ function onMessage(d) {
       if (role === 'host' && peerIn) toggleBao(1);
       break;
     case 'choose':
+      if(role==='host'&&peerIn&&Q&&d.rev===Q.rev){
+        if(d.action==='vote')caseCommand(d.index,true);
+        if(d.action==='skill'&&Object.values(caseShortcuts).includes(d.index))caseSkill(d.index,1);
+        break;
+      }
       if (role !== 'host' || !peerIn || phase !== 'select') break;
       if (d.action === 'ready') confirmPick(1);
       else if (d.action === 'pick' && Number.isInteger(d.index) && roster[d.index]) pick(1, d.index);
       break;
     case 'sel':
-      if (role !== 'guest' || !d.d) break;
+      if (!remote() || !d.d) break;
       if (phase !== 'select') {
         panel.classList.remove('show'); hint.classList.remove('show');
         stopVoice(); stopBgm(); paused = false;
       }
       for (const i of [0, 1]) if (draft[i] !== d.d.p[i]) lastPick[i] = tick;
       draftSkin.splice(0, 2, ...(d.d.skins || [0, 0]));
+      if (role==='viewer') bot=!!d.d.bot;
       draft = d.d.p.slice();
       ready = d.d.r.slice();
       teamDraft = d.d.team ? d.d.team.map(t => t.slice()) : null;
@@ -308,7 +351,7 @@ function onMessage(d) {
       else syncSelect();
       break;
     case 'selend':
-      if (role !== 'guest' || phase !== 'select') break;
+      if (!remote() || phase !== 'select') break;
       teamDraft = null;
       window.NETLAST = d.d || null;
       if (window.NETLAST) netApply(window.NETLAST);
@@ -316,7 +359,7 @@ function onMessage(d) {
       sync();
       break;
     case 'home':
-      if (role === 'guest') { _setup(true); window.NETLAST = null; sync(); }
+      if (remote()) { _setup(true); window.NETLAST = null; sync(); }
       break;
   }
 }
@@ -327,7 +370,7 @@ let sfxBudget = 8;
 setInterval(() => { sfxBudget = 8; }, 100);
 window.sound = function (id) {
   _sound(id);
-  if (role === 'host' && peerIn && ws && ws.readyState === 1 && sfxBudget > 0) {
+  if (streaming() && ws && ws.readyState === 1 && sfxBudget > 0) {
     sfxBudget--; raw({ t: 'x', n: id });
   }
 };
@@ -343,11 +386,11 @@ function guestSelectKey(k) {
 /* ── 选角画面同步（房主 → 客机）── */
 let selSent = false;
 setInterval(() => {
-  if (role !== 'host' || !peerIn) return;
+  if (!streaming()) return;
   if (typeof phase === 'undefined') return;
   if (phase === 'select') {
     if (!selSent) { panel.classList.remove('show'); hint.classList.remove('show'); }
-    raw({ t: 'sel', d: { p: draft.slice(), skins: draftSkin.slice(), r: ready.slice(), team: teamDraft ? teamDraft.map(t => t.slice()) : null } });
+    raw({ t: 'sel', d: { bot, p: draft.slice(), skins: draftSkin.slice(), r: ready.slice(), team: teamDraft ? teamDraft.map(t => t.slice()) : null } });
     selSent = true;
   } else if (selSent) {
     selSent = false;
@@ -360,25 +403,27 @@ setInterval(() => {
 function startSnapLoop() {
   clearInterval(snapTimer);
   snapTimer = setInterval(() => {
-    if (role !== 'host' || !peerIn || !ws || ws.readyState !== 1) return;
-    if (typeof phase === 'undefined' || phase === 'home' || phase === 'select') return;
+    if (!streaming() || !ws || ws.readyState !== 1) return;
+    if (typeof phase === 'undefined' || phase === 'home' || phase === 'select'||phase==='adventure') return;
     raw({ t: 's', d: netSnap() });
   }, 20);
 }
 
 /* ── 房主：开局通知（客机据此建角色）── */
 function matchPayload() {
-  return { picks: picks.slice(), skins: baoSkin.slice(), names: names.slice(), score: score.slice(), round: round, relay: relay ? { teams: relay.teams.map(t => t.slice()) } : null };
+  return { quest:Q||undefined, initial:Q?.fight?netSnap():undefined, bot, random: randomMatch, picks: picks.slice(), skins: baoSkin.slice(), names: names.slice(), score: score.slice(), round: round, relay: relay ? { teams: relay.teams.map(t => t.slice()) } : null };
 }
 function sendMatchIfPlaying() {
-  if (role !== 'host' || !peerIn) return;
+  if (role !== 'host') return;
+  if(Q)panel.classList.remove('show');
   if (typeof phase === 'undefined' || phase === 'home' || phase === 'select') return;
   raw({ t: 'm', d: matchPayload() });
 }
+window.netCase=sendMatchIfPlaying;
 const _setup = window.setup;
 window.setup = function (home, next) {
   _setup(home, next);
-  if (role !== 'host' || !peerIn) return;
+  if (role !== 'host') return;
   selSent = false;
   if (!home) { panel.classList.remove('show'); hint.classList.remove('show'); }
   if (home) raw({ t: 'home' });
@@ -388,21 +433,24 @@ window.setup = function (home, next) {
 /* ── 客机：接收开局 ── */
 function applyMatch(d) {
   if (!d || !d.picks) return;
+  hint.classList.remove('show');
   if (!(typeof loaded !== 'undefined' && loaded)) { pendingMatch = d; return; }
   window.NETLAST = null;
+  panel.classList.remove('show');
   clearBaoKeys();
   baoSkin.splice(0, 2, ...(d.skins || [0, 0]));
-  picks = d.picks.slice();
+  randomMatch = !!d.random; picks = d.picks.slice();
   names = (d.names || picks.map(n => roster[n].name)).slice();
-  bot = false;
+  Q=d.quest||null; bot = !!Q||role==='viewer' && !!d.bot;
+  if(Q&&!Q.fight){phase='adventure';paused=remotePause=false;stopBgm();stopUlt();stopHarryBgm();stopVoice();clearKeys();sync();return}
   // 车轮战的队伍随开局一起下发，客机只负责画阵容和战报。
   relay = d.relay ? { teams: d.relay.teams.map(t => t.slice()), survivor: null } : null;
   teamDraft = null;
   _setup(false);
+  if(Q?.fight&&d.initial){window.NETLAST=d.initial;netApply(d.initial,1)}
   if (d.score) score = d.score.slice();
   if (d.round) round = d.round;
   physical.clear(); window.NETKEYS.clear(); lastKeyStr = '';
-  if (role === 'guest') panel.classList.remove('show');
   sync();
 }
 setInterval(() => {
@@ -414,14 +462,15 @@ function createRoom() {
   role = null; window.NETROLE = null; window.NETPEER = false;
   connect(() => raw({ t: 'create' }));
 }
-function joinRoom(c) {
+function joinRoom(c,watch=false) {
   const v = (c || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (v.length < CODE_LEN) { toast('请输入 ' + CODE_LEN + ' 位房间码', true); return; }
   role = null; window.NETROLE = null; window.NETPEER = false;
-  connect(() => raw({ t: 'join', code: v }));
+  connect(() => raw({ t: watch?'watch':'join', code: v }));
 }
 function leave() {
-  const wasGuest = role === 'guest';
+  const wasGuest = remote();
+  if (role === 'host') for (const key of window.NETKEYS) { held.delete(key); pressed.delete(key); }
   raw({ t: 'bye' });
   closeSocket();
   clearInterval(snapTimer);
@@ -435,14 +484,19 @@ function leave() {
   toast('已断开房间');
 }
 
-btn.onclick = () => { panel.classList.toggle('show'); if (panel.classList.contains('show')) $('npCode').focus(); };
+btn.onclick = () => { panel.classList.toggle('show'); if (!role && panel.classList.contains('show')) $('npCode').focus(); else btn.blur(); };
 $('npCreate').onclick = createRoom;
+$('npWatch').onclick = () => { unlock(); joinRoom($('npCode').value,true); };
 $('npJoin').onclick = () => joinRoom($('npCode').value);
 $('npCode').onkeydown = e => { if (e.key === 'Enter') joinRoom($('npCode').value); e.stopPropagation(); };
 $('npLeave').onclick = leave;
-$('npCopy').onclick = async () => {
+$('npCopy').onclick = () => copyRoom(false);
+$('npCopyWatch').onclick = () => copyRoom(true);
+async function copyRoom(watch) {
+  const button = $(watch?'npCopyWatch':'npCopy');
   const u = new URL(location.href);
   u.searchParams.set('room', code);
+  if (watch) u.searchParams.set('watch','1'); else u.searchParams.delete('watch');
   const link = localOnly ? code : u.toString();
   try { await navigator.clipboard.writeText(link); }
   catch (e) {
@@ -453,8 +507,8 @@ $('npCopy').onclick = async () => {
     ta.remove();
     if (!copied) { toast('复制失败，请手动复制房间码', true); return; }
   }
-  $('npCopy').textContent = localOnly ? '✔ 房间码已复制' : '✔ 链接已复制';
-  setTimeout(() => { $('npCopy').textContent = copyLabel; }, 1600);
+  button.textContent = localOnly ? '✔ 房间码已复制' : '✔ 链接已复制';
+  setTimeout(() => { button.textContent = watch?'复制观战链接':copyLabel; }, 1600);
 };
 addEventListener('keydown', e => { if (e.key === 'F2' && !training) { e.preventDefault(); panel.classList.toggle('show'); } });
 
@@ -464,7 +518,7 @@ if (roomParam) {
   wantRoom = roomParam;
   $('npCode').value = roomParam;
   const wait = setInterval(() => {
-    if (typeof loaded !== 'undefined' && loaded) { clearInterval(wait); joinRoom(wantRoom); }
+    if (typeof loaded !== 'undefined' && loaded) { clearInterval(wait); joinRoom(wantRoom, new URLSearchParams(location.search).get('watch')==='1'); }
   }, 250);
 }
 })();

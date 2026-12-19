@@ -37,7 +37,7 @@ function warm(file) {
     gzCache.set(file, { raw: buf, gz: zlib.gzipSync(buf, { level: 9 }) });
   } catch (e) { /* 缺文件时按需读取 */ }
 }
-['index.html', 'game.js', 'net.js'].forEach(warm);
+['index.html', 'game.js', 'net.js', 'modes.js'].forEach(warm);
 
 /* ── 房间 ── */
 const rooms = new Map();
@@ -54,15 +54,21 @@ function makeCode() {
   return 'A' + Date.now().toString(36).slice(-4).toUpperCase();
 }
 
+function audience(room) {
+  const msg = { t: 'crowd', count: room.viewers.size };
+  for (const c of [room.host, room.guest, ...room.viewers]) c?.send(msg);
+}
+
 function dropRoom(room, except) {
   if (!room) return;
   rooms.delete(room.code);
-  for (const c of [room.host, room.guest]) {
+  for (const c of [room.host, room.guest, ...room.viewers]) {
     if (c && c !== except) {
       c.room = null;
       c.send({ t: 'closed', m: '房间已关闭' });
     }
   }
+  room.viewers.clear();
   room.host = room.guest = null;
 }
 
@@ -75,7 +81,7 @@ function leaveRoom(conn) {
     room.guest = null;
     room.touched = Date.now();
     if (room.host) room.host.send({ t: 'peer', state: 'left' });
-  }
+  } else if (room.viewers.delete(conn)) audience(room);
   conn.room = null;
 }
 
@@ -173,22 +179,34 @@ function handle(conn, msg) {
     case 'create': {
       leaveRoom(conn);
       const code = makeCode();
-      const room = { code, host: conn, guest: null, touched: Date.now() };
+      const room = { code, host: conn, guest: null, viewers: new Set(), match: null, touched: Date.now() };
       rooms.set(code, room);
       conn.room = room; conn.role = 'host';
       conn.send({ t: 'room', code, role: 'host' });
       break;
     }
+    case 'watch':
     case 'join': {
       const code = String(msg.code || '').toUpperCase().trim();
       const room = rooms.get(code);
       if (!room) { conn.send({ t: 'err', m: '房间不存在或已关闭' }); return; }
+      if (room.host === conn || conn.room === room) return;
+      if (msg.t === 'watch') {
+        leaveRoom(conn);
+        room.viewers.add(conn);
+        conn.room = room; conn.role = 'viewer';
+        conn.send({ t: 'watching', code });
+        // 先建角色，再接受实时快照。选角、暂停和结算也能中途观看。
+        if (room.match) conn.send(room.match);
+        audience(room);
+        return;
+      }
       if (room.guest) { conn.send({ t: 'err', m: '房间已满' }); return; }
-      if (room.host === conn) { conn.send({ t: 'err', m: '不能加入自己的房间' }); return; }
       leaveRoom(conn);
       room.guest = conn; room.touched = Date.now();
       conn.room = room; conn.role = 'guest';
       conn.send({ t: 'joined', code, role: 'guest' });
+      audience(room);
       if (room.host && room.host.alive) room.host.send({ t: 'peer', state: 'joined' });
       break;
     }
@@ -199,12 +217,24 @@ function handle(conn, msg) {
       leaveRoom(conn);
       break;
     default: {
-      // 其余消息一律转发给房间内的另一方（s / m / k / x / home / sel / selend …）
       const room = conn.room;
       if (!room) return;
+      if (conn === room.guest && ['k','choose','baoSkin'].includes(msg.t)) {
+        room.touched = Date.now();
+        room.host.send(msg);
+        return;
+      }
+      if (conn !== room.host || !['m','s','sel','selend','home','x'].includes(msg.t)) return;
       room.touched = Date.now();
-      const target = room.host === conn ? room.guest : room.host;
-      if (target && target.alive) target.send(msg);
+      if (msg.t === 'm') room.match = msg;
+      if (msg.t === 'home' || (msg.t === 'selend' && !msg.d)) room.match = null;
+      const packet = frame(1, Buffer.from(JSON.stringify(msg)));
+      room.guest?.sendRaw(packet);
+      for (const viewer of room.viewers) {
+        // 慢连接跳过过期画面，保留开局、换人和返回首页等消息。
+        if (viewer.socket.writableLength > 65536 && ['s','sel','x'].includes(msg.t)) continue;
+        viewer.sendRaw(packet);
+      }
     }
   }
 }
@@ -277,12 +307,13 @@ setInterval(() => {
   const now = Date.now();
   // 由 Conn 自身记录 lastSeen，超时未发任何消息则关闭
   for (const room of rooms.values()) {
-    for (const c of [room.host, room.guest]) {
+    for (const c of [room.host, room.guest, ...room.viewers]) {
       if (c && c.alive && now - c.lastSeen > 70000) c.close();
     }
   }
 }, 30000).unref();
 
-server.listen(PORT, '0.0.0.0', () => {
+module.exports = server;
+if (require.main === module) server.listen(PORT, '0.0.0.0', () => {
   console.log('天台对决 · 联机服务已启动  http://0.0.0.0:' + PORT);
 });

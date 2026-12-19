@@ -9,7 +9,7 @@ const files=[
  "assets/30.webp","assets/31.webp","assets/32.webp","assets/33.webp","assets/34.webp","assets/35.webp",
  "assets/36.webp","assets/37.webp","assets/38.webp?v=2","assets/39.webp?v=2","assets/40.webp?v=2","assets/41.webp?v=2",
  "assets/42.webp","assets/43.webp","assets/44.webp","assets/45.png","assets/46.png","assets/47.png",
- "assets/48.png","assets/49.png","assets/50.png"
+ "assets/48.png","assets/49.png","assets/50.png","assets/relics.png","assets/supplies.png"
 ];
 const voiceFiles={"zhu3":"audio/zhu3.mp3","zhu1":"audio/zhu1.mp3","zhu2":"audio/zhu2.mp3","zhu":"audio/zhu.mp3","rider":"audio/rider.mp3","riderUlt":"audio/rider-ult.m4a","harry":"audio/harry.mp3","harryBgm":"audio/harry-bgm.m4a","fan":"audio/fan.mp3","wang":"audio/wang.mp3","join":"audio/join.mp3","special":"audio/special.mp3","win":"audio/win.mp3"};
 const W=1440,H=810,ground=663,step=1/120,shoutCue=1.325,shoutLength=3.12;
@@ -22,7 +22,7 @@ const roster=[
  {name:'鹿鸽',skill:'拜糗拜糗',desc:'黑熊 6 秒，最低 1 血，攻速 +30%'},
  {name:'奶龙',skill:'能量球',desc:'发射能量球，命中后击飞'},
  {name:'汤姆·凡德尔',skill:'啃大瓜',desc:'骑扫帚 10 秒，魔法弹与双倍击退摆尾'},
- {name:'三好东',skill:'光 · 暗 · 人',desc:'领先20 光 +30距离/斩杀，落后20 暗 三倍伤害，否则每10秒30盾'},
+ {name:'三好东',skill:'光 · 暗 · 人',desc:'领先20 光 +30距离/斩杀，落后20 暗 三倍伤害，否则每8秒30盾'},
  {name:'哈利·波特',skill:'呼神护卫',desc:'护体光罩 7 秒：格挡远程、击退近身，攻速 +20%、范围 +30%'},
  {name:'小勤',skill:'火箭推进器',desc:'沙坑微型火箭：7 发火箭弹 + 巨型追踪导弹，10 秒后警察到场逮捕'},
  {name:'小4k',skill:'冠能冲撞',desc:'召唤雅迪冠能电动车冲撞，78 伤害，冲刺免控但不免伤'},
@@ -33,7 +33,7 @@ const roster=[
 ];
 let picks=[0,2],names=[];
 const colors=['#4ee9ff','#ff8545'],dark=['#105bd5','#da341f'];
-const playerTag=i=>i&&bot?'CPU':(i+1)+'P';
+const playerTag=i=>i&&bot?'CPU':(i?2:caseTurn()+1)+'P';
 const keys=[['KeyA','KeyD','KeyW','KeyS','KeyJ','KeyK','KeyL'],['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Digit1','Digit2','Digit3']];
 const held=new Set(),pressed=new Set();
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), sign=Math.sign;
@@ -65,7 +65,7 @@ function endChain(p){
  p.combo=p.link=p.comboDamage=p.normalHits=p.normalDamage=0;
  p.confirm=false;
 }
-const reachFor=(p,m)=>moveFor(p,m).reach*(p.rage>0?RAGE.reach:1)*(p.dome>0?DOME.reach:1)+(p.form==='light'?YARU.reach:0);
+const reachFor=(p,m)=>moveFor(p,m).reach*(p.rage>0?RAGE.reach:1)*(p.dome>0?DOME.reach:1)+(p.form==='light'?YARU.reach:0)+(!p.i&&Q&&hasRelic(2)?25:0);
 const buffed=p=>(p.bao&&(p.action==='wave'||p.shield>0))||!!p.dash||p.rage>0||p.bear>0||p.ride>0||p.dome>0||p.feast>0||p.stamp>0||p.reviewLock>0;
 const powerCap=p=>p.claude?REVIEW.full:100;
 const GUARD={max:100,breakSeconds:.65,recoveryDelay:1.5,regen:22,perfectWindow:.085,reflect:.2,

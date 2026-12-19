@@ -51,7 +51,13 @@ function previewStep(){
 function sync(){
  const home=phase==='home',end=phase==='result',sel=phase==='select';
  syncPractice();
- $('relay').hidden=!home||!!demo||paused||window.NETROLE==='guest';
+ document.querySelector('main').classList.toggle('adventure',phase==='adventure');
+ document.querySelector('main').classList.toggle('inCase',!!Q);
+ $('caseEntry').hidden=!home||paused||!!demo||remoteCase();
+ if(phase!=='adventure')canvas.style.cursor='';
+ document.querySelector('main').classList.toggle('waitingRoom',home);
+ if($('modePicker').open)refreshOpponent();
+ $('relay').hidden=!home||!!demo||paused||viewing()||window.NETROLE==='guest';
  $('undoPair').hidden=!sel||!teamDraft?.[0].length||window.NETROLE==='guest';
  document.querySelector('main').classList.toggle('relay',!!relay||!!teamDraft);
  document.querySelector('main').classList.toggle('finished',end&&!!report);
@@ -71,9 +77,11 @@ function sync(){
   const r=roster[picks[i]];
   $(key).textContent=playerTag(i)+'　'+r.name+'「'+r.skill+'」　'+r.desc;
  }
- $('start').hidden=!!demo||paused||!(home||end||sel);$('start').querySelector('b').textContent=end?'再来一局':home?'选择角色':'开始对战';
+ $('start').querySelector('span').textContent='ENTER';
+ $('start').hidden=!!demo||paused||!(home||end||sel);$('start').querySelector('b').textContent=end?(randomMatch?'再随机':'再来一局'):home?'对战模式':'开始对战';
  if(sel)syncSelect();
- $('mode').hidden=!!demo||paused||!(home||end)||localSide()>=0;$('mode').textContent=end?'返回首页':(typeof NETROLE!=='undefined'&&NETROLE==='guest')?'联机对战':bot?'电脑陪练':'双人对战';
+ $('mode').hidden=!!demo||paused||!(home||end)||viewing()||localSide()===1||(home&&localSide()===0);
+ $('mode').textContent=end?'返回首页':bot?'电脑陪练':'双人对战';
  $('mode').title=end?'返回首页 (C)':'切换对手 (C)';
  $('info').style.display=home||end?'':'none';$('pause').style.display=home||end?'none':'';
  $('cover').hidden=!paused;$('help').title=home||end?'操作说明 (Esc)':'暂停 (Esc)';
@@ -98,15 +106,17 @@ async function full(){
  try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
  catch{$('full').title='请按 F11 进入全屏'}
 }
-function start(){if(paused)pause();else if(phase==='home')enterSelect();else if(phase==='select')acceptSelection();else if(phase==='result')launchMatch()}
+function start(){if(paused)pause();else if(phase==='home')openModes();else if(phase==='select')acceptSelection();else if(phase==='result'){if(randomMatch)randomDuel(!!relay);else launchMatch()}}
 function mode(){
- if(paused||localSide()>=0||(training&&phase==='select'))return;
+ if(paused||viewing()||localSide()===1||(localSide()===0&&phase!=='result')||(training&&phase==='select'))return;
  if(phase==='result'){setup(true);sync()}
  else if(phase==='home'||phase==='select'){bot=!bot;ready.fill(false);sound('ui');sync()}
 }
+initCaseUI();
+initModes();
 initPractice();
 initSelect();
-for(let [id,fn] of Object.entries({start,mode,relay:openRelay,undoPair,choose:enterSelect,peek:()=>previewSpecial(0),rightPeek:()=>previewSpecial(1),exitSelect,changeMode:mode,repick:enterSelect,audio:toggleSound,help:pause,resume:pause,back:()=>{setup(true);sync()},reset:()=>{setup();sync()},full})){
+for(let [id,fn] of Object.entries({start,mode,relay:()=>openModes(true),undoPair,choose:enterSelect,peek:()=>previewSpecial(0),rightPeek:()=>previewSpecial(1),exitSelect,changeMode:mode,repick:enterSelect,audio:toggleSound,help:pause,resume:pause,back:()=>{setup(true);sync()},reset:()=>{setup();sync()},full})){
  $(id).onclick=()=>{if(!loaded)return;unlock();$(id).blur();fn()}
 }
 const valid=keys.flat(),aliases={Numpad1:'Digit1',Numpad2:'Digit2',Numpad3:'Digit3',NumpadEnter:'Enter'};
@@ -120,9 +130,17 @@ function toggleShake(){
 }
 $('shake').onclick=toggleShake;syncShake();
 window.addEventListener('keydown',e=>{
+ if(e.target.tagName==='INPUT'||e.target.closest?.('#modePicker')||$('modePicker').open)return;
+ if(e.target.closest?.('#netpanel,#netbtn')&&['Space','Enter'].includes(e.code))return;
+ if(viewing()&&!['KeyM','KeyV','KeyZ'].includes(e.code))return;
  if(!loaded||e.altKey||e.ctrlKey||e.metaKey)return;
  let k=aliases[e.code]||e.code;
  if(k==='KeyZ'){e.preventDefault();if(!e.repeat)toggleShake();return}
+ if(k==='KeyG'&&phase==='home'&&!remoteCase()){if(!e.repeat)openCase();return}
+ if(phase==='adventure'&&!['KeyV','KeyM'].includes(k)){if(!e.repeat)caseKey(k);return}
+ if(Q&&k==='KeyQ')return;
+ if(Q&&caseShortcuts[k]){if(!e.repeat)caseSkill(caseShortcuts[k]);return}
+ if(k==='KeyF'&&phase==='home'){if(!e.repeat){unlock();openModes(true)}return}
  if(practiceKey(e,k))return;
  if(k==='KeyR'&&phase==='home'||k==='Backspace'&&teamDraft){
   e.preventDefault();if(!e.repeat){unlock();if(k==='KeyR')openRelay();else undoPair()}return;
@@ -144,7 +162,7 @@ window.addEventListener('keydown',e=>{
  }
 });
 window.addEventListener('keyup',e=>{baoKey(e.code,false);held.delete(aliases[e.code]||e.code)});
-function blurGame(){clearBaoKeys();clearKeys();if(localSide()===1)return;if(!paused&&(phase==='play'||phase==='intro'))pause();else if(phase==='select')stopVoice()}
+function blurGame(){clearBaoKeys();clearKeys();if(localSide()===1||viewing())return;if(!paused&&(phase==='play'||phase==='intro'))pause();else if(phase==='select')stopVoice()}
 window.addEventListener('blur',blurGame);
 window.addEventListener('wheel',e=>{
  if(phase!=='select'||!loaded)return;
@@ -161,7 +179,7 @@ function frame(now){
  while(acc>=step){update(step);acc-=step}
  if(phase!==oldPhase)sync();
  syncVoice();ultTick();harryBgmTick();music();draw();
- if(remotePause&&localSide()===1&&phase!=='select'){
+ if(remotePause&&(localSide()===1||viewing())&&phase!=='select'){
   rect(0,0,W,H,'#0c081eb0');text('房主已暂停',720,400,57,gold,10,'center',2)
  }
  requestAnimationFrame(frame)

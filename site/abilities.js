@@ -135,7 +135,7 @@ function resolveProjectiles(events){
 
 function requestSpecial(p){
  if(p.broken>0||p.ban||p.stamp||p.reviewLock)return;
- if(p.fish&&p.hp>=MAX_HP&&!training){note(p,'已经吃撑了');return}
+ if(p.fish&&p.hp>=caseMax(p)&&!training){note(p,'已经吃撑了');return}
  if(training&&practice.repeatSpecial&&(p.rocket||p.arr))return;
  if(p.cuffed){note(p,'已被逮捕');sound('low');return}
  if(p.pending||p.cast||p.action==='wave')return;
@@ -310,11 +310,11 @@ function statusStep(p){
  if(p.shieldTicks>0&&--p.shieldTicks===0)p.shield=0;
  if(p.bear>0)bearStep(p);
  if(p.rocket)rocketStep(p,step);
- if(p.pig){barsStep(p,step)}
+ if(p.pig&&!p.boss){barsStep(p,step)}
  if(p.pin>0)pinStep(p,step);
  if(p.arr)arrestStep(p,step);
  if(p.dash)motorFinish(p);
- if(p.pig&&phase==='play'&&p.drainT>0&&--p.drainT===0){
+ if(p.pig&&!p.boss&&phase==='play'&&p.drainT>0&&--p.drainT===0){
   const o=players[1-p.i],ok=[1,3,4,5,6,7].indexOf(o.role)>=0;
   p.drainT=Math.round(10/step);
   if(ok&&o.hp>0){

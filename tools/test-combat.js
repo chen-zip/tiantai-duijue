@@ -163,12 +163,12 @@ function checks(){
  requestSpecial(a);requestSpecial(b);run(1+YARU.cut);
  assert.equal(b.hp,1);assert.ok(!b.revive);assert.equal(a.form,'light');
  [a,b]=activate(110,100);run(YARU.cut);
- run(1199);assert.equal(a.shield,0);run(1);assert.equal(a.shield,30);
+ run(959);assert.equal(a.shield,0);run(1);assert.equal(a.shield,30);
  takeDamage(a,12);assert.equal(a.hp,110);assert.equal(a.shield,18);
- run(1200);assert.equal(a.shield,30);
+ run(960);assert.equal(a.shield,30);
  const formPacket=JSON.parse(JSON.stringify(netSnap()));
  a.form=null;a.shield=0;netApply(formPacket,step);
- assert.equal(a.form,'human');assert.equal(a.shieldClock,1200);assert.equal(a.shield,30);
+ assert.equal(a.form,'human');assert.equal(a.shieldClock,960);assert.equal(a.shield,30);
  assert.equal(takeDamage(a,40),10);assert.equal(a.hp,100);
  assert.ok(!voiceFiles.yaru);
 
@@ -338,6 +338,103 @@ function checks(){
  endDuel(1,0);endDuel(1,0);assert.ok(hasTitle(1,'假牙'));
  setup();endDuel(0,0);endDuel(0,0);endDuel(0,0);assert.ok(!hasTitle(0,'假牙')&&!hasTitle(1,'假牙'));
  setup(true);
- console.log('Combat, training, match reports, titles and 3v3 relay checks passed.');
+ // 随机只在整场开局抽取，单挑小局及车轮换人保留出场顺序。
+ for(let i=0;i<120;i++){
+  const team=drawTeam(3);
+  assert.equal(new Set(team).size,3);assert.ok(team.every(n=>roster[n]));
+ }
+ for(const role of ['guest','viewer']){
+  window.NETROLE=role;randomDuel(true);assert.equal(phase,'home');assert.equal(relay,null);
+ }
+ window.NETROLE=null;
+ randomDuel(false);const single=picks.slice();
+ assert.ok(randomMatch&&!relay);endDuel(10,0);assert.deepEqual(picks,single);
+ endDuel(10,0);assert.equal(phase,'result');
+ randomDuel(true);const order=relay.teams.map(t=>t.slice());
+ assert.deepEqual(picks,order.map(t=>t[0]));
+ endDuel(70,0);assert.deepEqual(picks,[order[0][0],order[1][1]]);
+ assert.deepEqual(relay.teams,order);assert.equal(players[0].hp,70);
+ setup(true);assert.ok(!randomMatch&&!relay);
+ console.log('Combat, training, match reports, titles, random duels and 3v3 relay checks passed.');
 }
 vm.runInContext('('+checks.toString()+')()',context);
+
+function campaignChecks(){
+ const save=new Map();
+ globalThis.localStorage={getItem:k=>save.get(k),setItem:(k,v)=>save.set(k,v)};
+ loaded=true;setup(true);beginCase();
+ const page=name=>assert.equal(Q.page,name,Q.node);
+ function talk(){for(let n=0;n<40&&Q.page==='talk';n++)caseCommand(0)}
+ function pick(node){
+  page('map');const index=Q.route[Q.stage].indexOf(node);
+  assert.ok(index>=0,node);caseCommand(index);talk();
+ }
+ function finish(loser=1){
+  phase='play';players[loser].hp=0;checkDuelEnd();
+  assert.equal(phase,'ko');counter=0;for(let i=0;i<120&&phase==='ko';i++)update(step);
+ }
+ function next(){page('receipt');caseCommand(0);talk()}
+ function fight(node){pick(node);page('prep');caseCommand(0);finish();next()}
+ const last=()=>caseCommand(caseOptions().length-1);
+ caseCommand(0);page('talk');caseCommand(0);page('opening');
+ assert.deepEqual(Q.log,caseLines.intro);
+ caseCommand(1);page('fight');assert.equal(clock,15);
+ phase='play';players[0].hp=1;clock=0;checkDuelEnd();counter=0;update(step);
+ page('map');assert.equal(member(4).hp,185);assert.equal(Q.money,25);
+ pick('court');caseCommand(0);finish();assert.ok(Q.bag.includes(1));next();
+ exitCase();setup(true);beginCase();talk();caseCommand(0);finish(0);page('map');
+ assert.equal(member(4).hp,200);assert.equal(Q.money,35);
+ exitCase();setup(true);beginCase();talk();caseCommand(2);finish();page('map');
+ function first(){
+  pick('lead');next();pick('rice');last();pick('fish');page('prep');caseCommand(0);
+ }
+ first();finish(0);page('lost');caseCommand(0);
+ first();finish();next();assert.ok(hasMember(10));
+ member(10).hp=0;
+ function tea(){
+  Q.bag.unshift(2);caseCommand('bag');caseCommand('pick10');caseCommand(0);page('fight');
+ }
+ tea();phase='play';clock=0;checkDuelEnd();counter=0;update(step);
+ page('map');assert.equal(member(10).hp,0);
+ tea();finish();page('map');assert.equal(member(10).hp,100);assert.equal(Q.stage,0);
+ pick('drill');caseCommand(0);players[0].hp=100;Q.fight.noHit=false;finish();
+ assert.equal(member(4).hp,128);assert.equal(member(10).hp,100);next();
+ pick('lead');next();member(10).hp=0;fight('bear');
+ assert.equal(member(4).hp,166); // 18 基础、10 金杯、10 无伤，无章末全体恢复
+ assert.equal(member(10).hp,0);
+ pick('ride');caseCommand(0);caseCommand(0);finish();next();
+ pick('clinic');last();fight('wand');
+ fight('rocket');pick('lead');next();pick('warehouse');caseCommand(0);
+ const p=players[0];p.action='punch';p.age=moveFor(p).wind;p.x=650;p.face=1;
+ for(let i=0;i<10;i++){p.hit=false;hitCaseDevice()}
+ assert.equal(Q.fight.device.hp,0);finish();page('reward');caseCommand(0);caseCommand(0);next();
+ fight('star');pick('store');last();pick('ban');assert.equal(Q.node,'verify');caseCommand(0);finish();talk();
+ assert.equal(Q.node,'ban');page('prep');caseCommand(0);finish();
+ page('banChoice');caseCommand(0);next();page('hub');
+ caseCommand(caseOptions().findIndex(o=>o.label===caseNodes.lead[0]));next();
+ assert.equal(Q.relic.length,4);assert.equal(Q.proof.length,6);
+ last();talk();caseCommand(0);caseCommand(0);phase='play';
+ const boss=players[1],f=Q.fight;
+ players[0].shield=0;boss.hp=575;f.fee=0;caseTick(step);assert.equal(boss.hp,575);
+ const relic=Q.relic.pop();caseTick(step);assert.equal(boss.hp,605);Q.relic.push(relic);
+ assert.equal(boss.cap,caseBossLife()-80);
+ const hero=players[0];
+ hero.x=300;hero.guard=true;hero.hp=200;
+ f.cast={kind:'一票否决',width:175,x:hero.x,dir:-1,t:0};caseTick(step);
+ assert.ok(hero.hp<200);const afterStamp=hero.hp;
+ f.cast={kind:'一票否决',width:175,x:hero.x+180,dir:-1,t:0};caseTick(step);
+ assert.equal(hero.hp,afterStamp);boss.stun=0;
+ f.cast={kind:'层层加码',width:720,x:720,dir:-1,t:0,left:2};
+ hero.y=100;caseTick(step);assert.equal(hero.hp,afterStamp);assert.equal(f.cast.left,1);
+ const packet=JSON.parse(JSON.stringify(netSnap()));
+ f.cast=null;netApply(packet,step);assert.equal(f.cast.kind,'层层加码');
+ f.cast.t=0;hero.y=0;caseTick(step);assert.ok(hero.hp<afterStamp);assert.equal(f.cast,null);
+ boss.stun=1;boss.ban=1;f.pressure=135;caseTick(step);assert.equal(boss.armor,0);
+ boss.ban=0;caseTick(step);assert.ok(boss.armor>0);assert.equal(boss.stun,0);
+ players[0].hp=0;checkDuelEnd();assert.equal(players[1],boss);
+ assert.equal(boss.hp,605);assert.equal(players[0].role,1);
+ finish();page('ending');assert.equal(caseSave().run.ending,'truth');
+ exitCase();assert.equal(Q,null);
+ console.log('Story route, retries, revival, relics, boss relay and save checks passed.');
+}
+vm.runInContext('('+campaignChecks.toString()+')()',context);

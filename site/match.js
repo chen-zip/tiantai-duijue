@@ -1,13 +1,16 @@
 'use strict';
 let demo=null,matchOver=false;
 function setup(home=false,next=false){
+ if(home&&Q)closeCase();
  if(home||window.NETROLE)training=false;
+ if(home||training)randomMatch=false;
  matchOver=false;
  prepareRelay(home,next);
  resetReport(home,next);
  demo=null;remotePause=false;remoteVoice=null;
  stopVoice();stopBgm();stopUlt();stopHarryBgm();zhuSeq=null;names=picks.map(n=>roster[n].name);if(!next){round=1;score=[0,0]}
  players=[fighter(0),fighter(1)];clock=60;phase=home?'home':'intro';counter=1.65;paused=false;win=-1;
+ if(Q?.fight)installCaseFighters();
  if(next)restoreSurvivor();
  if(home)for(const p of players)if(p.lu)p.x=p.i?1066:374;
  freeze=shake=0;recentHits=[];remoteSeq=0;shots=[];rockets=[];fx=[];clearKeys();
@@ -17,10 +20,11 @@ function setup(home=false,next=false){
 }
 // 同一网络包或命中停顿里可能收到多次点按，拳脚按顺序缓冲。
 function pressKey(code){
- const p=players.find(q=>keys[q.i][4]===code||keys[q.i][5]===code);
+ if(Q&&!fightKeys(0).includes(code))return;
+ const p=players.find(q=>fightKeys(q.i)[4]===code||fightKeys(q.i)[5]===code);
  if(!p){pressed.add(code);return}
  if(p.inputs.length<3&&!p.cuffed&&!p.broken&&!p.dash&&!p.pin&&!players.some(q=>q.cast))
-  p.inputs.push(keys[p.i][4]===code?'punch':'kick');
+  p.inputs.push(fightKeys(p.i)[4]===code?'punch':'kick');
 }
 function clearKeys(){
  held.clear();pressed.clear();
@@ -55,8 +59,9 @@ function update(dt){
   return;
  }
  tick+=dt;
+ if(phase==='adventure'){if(caseAuto&&!remoteCase()&&Q.page==='talk'&&tick>=caseNext)caseCommand(0);return}
  if(phase==='select')return;
- if(typeof NETROLE!=='undefined'&&NETROLE==='guest'&&NETC&&NETC.open){
+ if(typeof NETROLE!=='undefined'&&(NETROLE==='guest'||NETROLE==='viewer')&&NETC&&NETC.open){
   if(NETLAST&&players&&players.length===2&&phase!=='home'&&phase!=='select')netApply(NETLAST,dt);
   if(remotePause){
    tick-=dt;
@@ -65,7 +70,7 @@ function update(dt){
   return;
  }
  for(const p of players){
-  if(phase==='play'&&pressed.delete(keys[p.i][6])&&(!bot||!p.i))requestSpecial(p);
+  if(phase==='play'&&pressed.delete(fightKeys(p.i)[6])&&(!bot||!p.i))requestSpecial(p);
   if(p.cry>=0&&(p.cry+=dt)>=((p.yaru||p.harry||p.qin||p.pig)?1.9:shoutLength))p.cry=-1;
  }
  const casts=players.filter(p=>p.cast>0);
@@ -109,11 +114,17 @@ function update(dt){
    }
   }
   if(counter<=0){
+   if(Q){caseResult();return}
    if(matchOver){phase='result';sound('win');if(players[win]?.lu)say('win')}
    else{round++;setup(false,true)}
   }return
  }
- if(bot)planOpponent(dt);
+ if(Q){
+  caseTick(dt);
+  if(players.some(p=>!p.hp)){checkDuelEnd();return}
+ }
+ if(Q?.fight?.cast){aiKeys=[];aiTap=[]}
+ else if(bot)planOpponent(dt);
  // 两人同帧按键时同种特写一起演出，不同特写排队，技能都能生效。
  const waiting=players.filter(p=>p.pending&&!p.y&&p.vy<=0);
  const banner=(waiting.some(p=>p.yaru)?waiting.find(p=>p.lu):null)||waiting.find(p=>!p.dragon&&!p.fish&&!p.claude);
@@ -133,13 +144,14 @@ function update(dt){
  for(const p of players)statusStep(p);
  duoStep();
  if(training)practiceStep(dt);
- if(!training||!practice.time)clock=Math.max(0,clock-dt);
+ if(!Q?.fight?.boss&&(!training||!practice.time))clock=Math.max(0,clock-dt);
  checkDuelEnd();
 }
 function checkDuelEnd(){
  const [a,b]=players;
  trackComeback();
  if(!a.hp||!b.hp||!clock){
+  if(Q){caseSettle();return}
   win=a.hp===b.hp?-1:a.hp>b.hp?0:1;
   const duelWinner=win;
   matchOver=closeDuel();

@@ -142,7 +142,7 @@ function drawGuard(p,pos){
  const broken=p.broken>0,color=broken||p.guardHP<=25?'#ff685d':p.guard?'#fff5aa':'#58ebcc';
  const x=Math.min(pos(164),pos(620)),y=147;
  rect(x-3,y-3,462,15,ink);rect(x,y,456,9,'#42334b');
- const w=Math.round(456*p.guardHP/GUARD.max);
+ const w=Math.round(456*p.guardHP/(p.guardLimit||GUARD.max));
  rect(p.i?x+456-w:x,y,w,9,color);
  if(p.guardHP<=25&&!broken){
   ctx.save();ctx.globalAlpha=.3+.25*Math.sin(tick*14);rect(x,y,456,9,'#ff4533');ctx.restore();
