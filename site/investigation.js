@@ -33,7 +33,12 @@ function closeCase(){
  }
  Q=caseHome=caseCheckpoint=null;caseAuto=false;caseWarning='';
 }
-function beginCase(resume=false){
+const caseMode=hard=>hard?'困难':'普通';
+function newInvestigation(hard){
+ if(!Q.saved)return beginCase(false,hard);
+ Q.pendingHard=hard;Q.page='confirm';
+}
+function beginCase(resume=false,hard=false){
  if(remoteCase()||!['home','adventure'].includes(phase)||paused||demo||!loaded)return;
  const save=resume&&caseSave();
  if($('modePicker').open)$('modePicker').close();
@@ -41,8 +46,9 @@ function beginCase(resume=false){
  setupCaseBase();
  if(save){
   Q=save.run;caseCheckpoint=save.checkpoint;
+  Q.hard=caseCheckpoint.hard=!!Q.hard;
  }else{
-  Q={rev:0,chapter:0,stage:0,team:[],money:20,bag:[0],relic:[],proof:[],boost:[],seen:[],log:[],
+  Q={rev:0,hard,chapter:0,stage:0,team:[],money:20,bag:[0],relic:[],proof:[],boost:[],seen:[],log:[],
    medals:[],focus:4,actions:3,done:[],tutor:false,solo:true,wins:0,visits:[],usedLife:false};
   recruit(4);caseRoute();caseSpeak('intro','opening');
   caseCheckpoint=cloneCase(Q);
@@ -271,10 +277,11 @@ function caseOptions(){
  switch(Q.page){
  case 'cover':
   if(Q.saved)add('继续调查',Q.saved,()=>beginCase(true));
-  add('新的调查','三好东 · 校园架空故事',()=>Q.saved?Q.page='confirm':beginCase());
+  add('普通 · 新调查','原版难度，适合初次调查',()=>newInvestigation(false));
+  add('困难 · 新调查','对手更强，首领更频繁反击',()=>newInvestigation(true));
   break;
  case 'confirm':
-  add('保留存档','返回',go('cover'));add('重新开始','覆盖本机当前进度',()=>beginCase());break;
+  add('保留存档','返回',go('cover'));add('重新开始 · '+caseMode(Q.pendingHard),'覆盖本机当前进度',()=>beginCase(false,Q.pendingHard));break;
  case 'talk':
   add('继续','Enter',caseDialog);
   add(caseAuto?'停止自动':'自动播放','',()=>{caseAuto=!caseAuto});
@@ -357,7 +364,7 @@ function caseOptions(){
   add('返回','继续当前路线',go(Q.returnTo));break;
  case 'lost':case 'ending':
   if(Q.page==='lost'||Q.ending==='failed')add('重试本章','恢复本章开始时的队伍和物资',()=>{Q=cloneCase(caseCheckpoint)});
-  else add('新一轮调查','重新生成路线',()=>{setup(true);beginCase()});
+  else add('新一轮调查','重新选择难度和路线',()=>{setup(true);openCase()});
   add('返回首页','进度自动保存',exitCase);break;
  case 'file':case 'history':add('返回','',go(Q.returnTo));break;
  }
