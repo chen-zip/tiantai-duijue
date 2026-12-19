@@ -2,6 +2,21 @@
 // 随机只发生在整场开赛时，换人和小局重开沿用同一份阵容。
 let randomMatch=false, randomTab=false;
 const viewing=()=>window.NETROLE==='viewer';
+const arenas=[{name:'天中校门',sprite:2},{name:'天中操场',sprite:53}];
+const trackScenes=new Set(['rocket','court','drill','tutor']);
+let localArena=0,roomArena=0;
+try{if(localStorage.getItem('tiantai.arena')==='1')localArena=1}catch{}
+function arenaIndex(){
+ if(Q)return trackScenes.has(Q.node)?1:0;
+ return remoteCase()?roomArena:localArena;
+}
+function arenaImage(){return sprites[arenas[arenaIndex()].sprite]}
+function switchArena(){
+ if(phase!=='home'||remoteCase()||paused||demo||!loaded)return;
+ localArena=(localArena+1)%arenas.length;
+ try{localStorage.setItem('tiantai.arena',String(localArena))}catch{}
+ $('arena').blur();sync();window.netArena?.();
+}
 function drawTeam(size){
  const pool=roster.map((_,i)=>i);
  return Array.from({length:size},()=>pool.splice(Math.floor(Math.random()*pool.length),1)[0]);

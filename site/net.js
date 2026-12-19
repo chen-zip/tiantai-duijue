@@ -244,7 +244,9 @@ function onMessage(d) {
       toast('房间已创建 · 码 ' + code);
       break;
     case 'crowd':
-      crowd = d.count; displayAudience(); break;
+      crowd = d.count; displayAudience();
+      if(role==='host'&&phase==='home')window.netArena();
+      break;
     case 'watching':
       role = window.NETROLE = 'viewer'; code = d.code;
       $('npCodeShow').textContent = code;
@@ -343,6 +345,7 @@ function onMessage(d) {
       for (const i of [0, 1]) if (draft[i] !== d.d.p[i]) lastPick[i] = tick;
       draftSkin.splice(0, 2, ...(d.d.skins || [0, 0]));
       if (role==='viewer') bot=!!d.d.bot;
+      roomArena=d.d.arena===1?1:0;
       draft = d.d.p.slice();
       ready = d.d.r.slice();
       teamDraft = d.d.team ? d.d.team.map(t => t.slice()) : null;
@@ -359,7 +362,7 @@ function onMessage(d) {
       sync();
       break;
     case 'home':
-      if (remote()) { _setup(true); window.NETLAST = null; sync(); }
+      if (remote()) { roomArena=d.arena===1?1:0; _setup(true); window.NETLAST = null; sync(); }
       break;
   }
 }
@@ -390,7 +393,7 @@ setInterval(() => {
   if (typeof phase === 'undefined') return;
   if (phase === 'select') {
     if (!selSent) { panel.classList.remove('show'); hint.classList.remove('show'); }
-    raw({ t: 'sel', d: { bot, p: draft.slice(), skins: draftSkin.slice(), r: ready.slice(), team: teamDraft ? teamDraft.map(t => t.slice()) : null } });
+    raw({ t: 'sel', d: { arena:localArena, bot, p: draft.slice(), skins: draftSkin.slice(), r: ready.slice(), team: teamDraft ? teamDraft.map(t => t.slice()) : null } });
     selSent = true;
   } else if (selSent) {
     selSent = false;
@@ -411,22 +414,24 @@ function startSnapLoop() {
 
 /* ── 房主：开局通知（客机据此建角色）── */
 function matchPayload() {
-  return { quest:Q||undefined, initial:Q?.fight?netSnap():undefined, bot, random: randomMatch, picks: picks.slice(), skins: baoSkin.slice(), names: names.slice(), score: score.slice(), round: round, relay: relay ? { teams: relay.teams.map(t => t.slice()) } : null };
+  return { arena:localArena, quest:Q||undefined, initial:Q?.fight?netSnap():undefined, bot, random: randomMatch, picks: picks.slice(), skins: baoSkin.slice(), names: names.slice(), score: score.slice(), round: round, relay: relay ? { teams: relay.teams.map(t => t.slice()) } : null };
 }
 function sendMatchIfPlaying() {
   if (role !== 'host') return;
+  if(phase==='home')return window.netArena();
   if(Q)panel.classList.remove('show');
   if (typeof phase === 'undefined' || phase === 'home' || phase === 'select') return;
   raw({ t: 'm', d: matchPayload() });
 }
 window.netCase=sendMatchIfPlaying;
+window.netArena=()=>{if(role==='host')raw({t:'home',arena:localArena})};
 const _setup = window.setup;
 window.setup = function (home, next) {
   _setup(home, next);
   if (role !== 'host') return;
   selSent = false;
   if (!home) { panel.classList.remove('show'); hint.classList.remove('show'); }
-  if (home) raw({ t: 'home' });
+  if (home) window.netArena();
   else raw({ t: 'm', d: matchPayload() });
 };
 
@@ -441,6 +446,7 @@ function applyMatch(d) {
   baoSkin.splice(0, 2, ...(d.skins || [0, 0]));
   randomMatch = !!d.random; picks = d.picks.slice();
   names = (d.names || picks.map(n => roster[n].name)).slice();
+  roomArena=d.arena===1?1:0;
   Q=d.quest||null; bot = !!Q||role==='viewer' && !!d.bot;
   if(Q&&!Q.fight){phase='adventure';paused=remotePause=false;stopBgm();stopUlt();stopHarryBgm();stopVoice();clearKeys();sync();return}
   // 车轮战的队伍随开局一起下发，客机只负责画阵容和战报。

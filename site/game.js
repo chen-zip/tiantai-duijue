@@ -9,7 +9,7 @@ const files=[
  "assets/30.webp","assets/31.webp","assets/32.webp","assets/33.webp","assets/34.webp","assets/35.webp",
  "assets/36.webp","assets/37.webp","assets/38.webp?v=2","assets/39.webp?v=2","assets/40.webp?v=2","assets/41.webp?v=2",
  "assets/42.webp","assets/43.webp","assets/44.webp","assets/45.png","assets/46.png","assets/47.png",
- "assets/48.png","assets/49.png","assets/50.png","assets/relics.png","assets/supplies.png"
+ "assets/48.png","assets/49.png","assets/50.png","assets/relics.png","assets/supplies.png","assets/track.png"
 ];
 const voiceFiles={"zhu3":"audio/zhu3.mp3","zhu1":"audio/zhu1.mp3","zhu2":"audio/zhu2.mp3","zhu":"audio/zhu.mp3","rider":"audio/rider.mp3","riderUlt":"audio/rider-ult.m4a","harry":"audio/harry.mp3","harryBgm":"audio/harry-bgm.m4a","fan":"audio/fan.mp3","wang":"audio/wang.mp3","join":"audio/join.mp3","special":"audio/special.mp3","win":"audio/win.mp3"};
 const W=1440,H=810,ground=663,step=1/120,shoutCue=1.325,shoutLength=3.12;

@@ -362,7 +362,10 @@ vm.runInContext('('+checks.toString()+')()',context);
 function campaignChecks(){
  const save=new Map();
  globalThis.localStorage={getItem:k=>save.get(k),setItem:(k,v)=>save.set(k,v)};
- loaded=true;setup(true);beginCase();
+ loaded=true;setup(true);
+ switchArena();assert.equal(arenaIndex(),1);
+ randomDuel(true);assert.equal(arenaIndex(),1);
+ setup(true);beginCase();assert.equal(arenaIndex(),0);
  const page=name=>assert.equal(Q.page,name,Q.node);
  function talk(){for(let n=0;n<40&&Q.page==='talk';n++)caseCommand(0)}
  function pick(node){
@@ -381,7 +384,7 @@ function campaignChecks(){
  caseCommand(1);page('fight');assert.equal(clock,15);
  phase='play';players[0].hp=1;clock=0;checkDuelEnd();counter=0;update(step);
  page('map');assert.equal(member(4).hp,185);assert.equal(Q.money,25);
- pick('court');caseCommand(0);finish();assert.ok(Q.bag.includes(1));next();
+ pick('court');assert.equal(arenaIndex(),1);caseCommand(0);finish();assert.ok(Q.bag.includes(1));next();
  exitCase();setup(true);beginCase();talk();caseCommand(0);finish(0);page('map');
  assert.equal(member(4).hp,200);assert.equal(Q.money,35);
  exitCase();setup(true);beginCase();talk();caseCommand(2);finish();page('map');
@@ -404,7 +407,7 @@ function campaignChecks(){
  assert.equal(member(10).hp,0);
  pick('ride');caseCommand(0);caseCommand(0);finish();next();
  pick('clinic');last();fight('wand');
- fight('rocket');pick('lead');next();pick('warehouse');caseCommand(0);
+ pick('rocket');assert.equal(arenaIndex(),1);caseCommand(0);assert.equal(arenaIndex(),1);finish();next();pick('lead');next();pick('warehouse');caseCommand(0);
  const p=players[0];p.action='punch';p.age=moveFor(p).wind;p.x=650;p.face=1;
  for(let i=0;i<10;i++){p.hit=false;hitCaseDevice()}
  assert.equal(Q.fight.device.hp,0);finish();page('reward');caseCommand(0);caseCommand(0);next();
@@ -434,7 +437,7 @@ function campaignChecks(){
  players[0].hp=0;checkDuelEnd();assert.equal(players[1],boss);
  assert.equal(boss.hp,605);assert.equal(players[0].role,1);
  finish();page('ending');assert.equal(caseSave().run.ending,'truth');
- exitCase();assert.equal(Q,null);
+ exitCase();assert.equal(Q,null);assert.equal(arenaIndex(),1);
  console.log('Story route, retries, revival, relics, boss relay and save checks passed.');
 }
 vm.runInContext('('+campaignChecks.toString()+')()',context);

@@ -216,7 +216,7 @@ function drawRoster(i){
 }
 function drawSelect(){
  ctx.save();
- ctx.drawImage(sprites[2],0,-95,1440,810);rect(0,0,W,H,'#120f32a1');
+ ctx.drawImage(arenaImage(),0,-95,1440,810);rect(0,0,W,H,'#120f32a1');
  rect(0,100,W,415,grad(100,415,'#150920ff','#0f092729','#08041caa'));
  rect(0,445,W,365,grad(445,365,'#221b40','#100b25','#140e2a'));
  ctx.save();ctx.beginPath();ctx.rect(0,100,W,345);ctx.clip();
