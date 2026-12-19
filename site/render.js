@@ -303,7 +303,7 @@ function draw(){
   ctx.translate(720+Math.round(Math.sin(tick*172)*power),405+Math.round(Math.cos(tick*230)*power*.55));
   ctx.scale(zoom,zoom);ctx.translate(-720,-405);
  }
- ctx.drawImage(sprites[2],-10,-6,1460,822);
+ ctx.drawImage(arenaImage(),-10,-6,1460,822);
  rect(-10,-10,1460,210,grad(0,200,'#110a32bd','#120b3022','#120b3000'));
  rect(-10,555,1460,270,grad(555,235,'#160d2d00','#160d2d44','#10071cf5'));
  for(let n=0;n<19;n++){

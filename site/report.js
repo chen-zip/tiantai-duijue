@@ -77,7 +77,7 @@ const reportRows=[
 ];
 function drawReport(){
  ctx.save();
- ctx.drawImage(sprites[2],0,-95,W,810);
+ ctx.drawImage(arenaImage(),0,-95,W,810);
  rect(0,0,W,H,'#0d0924ed');
  text((relay?'3V3 车轮战':'对战结算')+'   /   '+round+' 回合',720,32,22,'#d2c5eb',0,'center',1);
  text(win<0?'平局':playerTag(win)+' 获胜',720,91,58,gold,6,'center',2);

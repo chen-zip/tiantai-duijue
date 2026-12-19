@@ -54,6 +54,8 @@ function sync(){
  document.querySelector('main').classList.toggle('adventure',phase==='adventure');
  document.querySelector('main').classList.toggle('inCase',!!Q);
  $('caseEntry').hidden=!home||paused||!!demo||remoteCase();
+ $('arena').hidden=$('caseEntry').hidden;
+ $('arena').querySelector('span').textContent=arenas[arenaIndex()].name;
  if(phase!=='adventure')canvas.style.cursor='';
  document.querySelector('main').classList.toggle('waitingRoom',home);
  if($('modePicker').open)refreshOpponent();
@@ -113,6 +115,7 @@ function mode(){
  else if(phase==='home'||phase==='select'){bot=!bot;ready.fill(false);sound('ui');sync()}
 }
 initCaseUI();
+$('arena').onclick=switchArena;
 initModes();
 initPractice();
 initSelect();
@@ -136,6 +139,7 @@ window.addEventListener('keydown',e=>{
  if(!loaded||e.altKey||e.ctrlKey||e.metaKey)return;
  let k=aliases[e.code]||e.code;
  if(k==='KeyZ'){e.preventDefault();if(!e.repeat)toggleShake();return}
+ if(k==='KeyX'&&phase==='home'){if(!e.repeat)switchArena();return}
  if(k==='KeyG'&&phase==='home'&&!remoteCase()){if(!e.repeat)openCase();return}
  if(phase==='adventure'&&!['KeyV','KeyM'].includes(k)){if(!e.repeat)caseKey(k);return}
  if(Q&&k==='KeyQ')return;

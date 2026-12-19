@@ -85,7 +85,7 @@ function qPaper(x,y,w,h){
  rect(x+38,y,2,h,'#e78e8375');
 }
 function qBackdrop(){
- ctx.drawImage(sprites[2],0,0,W,H);
+ ctx.drawImage(arenaImage(),0,0,W,H);
  rect(0,0,W,H,grad(0,H,'#0d0a25f5','#161431dd','#100b25f8'));
  for(let x=0;x<W;x+=40)rect(x,0,1,H,'#aec8ff09');
  for(let y=0;y<H;y+=40)rect(0,y,W,1,'#aec8ff09');
@@ -112,7 +112,7 @@ function qCover(opts){
 function qTalk(opts){
  const [id,line]=caseLines[Q.scene][Q.line];
  const other=Q.scene==='intro'?8:id===4?(caseLines[Q.scene].find(([n])=>n>=0&&n!==4)?.[0]??8):id;
- ctx.drawImage(sprites[2],0,0,W,H);
+ ctx.drawImage(arenaImage(),0,0,W,H);
  rect(0,0,W,H,grad(0,H,'#120d2edf','#2b12314d','#100b26ee'));
  for(const side of [0,1]){
   const role=side?other:4;

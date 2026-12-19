@@ -124,7 +124,10 @@ main.finished #mode{left:64%;top:81%;width:16%;height:6%}
 .duelArt i{font-size:2.6cqw;color:#ffe961;background:#17102f;padding:.4cqw .85cqw;transform:skew(-9deg);text-shadow:.15cqw .15cqw #ab4238}
 .lottery .duelArt{background:repeating-linear-gradient(-60deg,#ffffff08 0 .22cqw,transparent .22cqw 1.2cqw),linear-gradient(112deg,#206b92,#362359 49%,#ffdb70 49.3% 50.4%,#4a1841 50.7%,#b7324d)}
 .lottery #randomPick:before{content:"⚄";font:2.15cqw/1 sans-serif;margin-right:.55cqw}
-#caseEntry{left:37%;top:65.7%;width:26%;height:7.2%;background:linear-gradient(120deg,#601e3b,#291833);border:.2cqw solid #ffc773;box-shadow:0 .28cqw #160920;gap:.64cqw;font-size:1.75cqw;font-weight:bold;color:#ffeaaf}
+#arena{left:53.5%;top:65.7%;width:19%;height:7.2%;background:linear-gradient(120deg,#103854,#142142);border:.2cqw solid #8eeaf9;box-shadow:0 .28cqw #160920;gap:.7cqw;color:#d2fbff;font-size:1.6cqw;font-weight:bold}
+#arena:hover{filter:brightness(1.2)}
+#arena kbd{font-size:1.15cqw;border:.11cqw solid;padding:.12cqw .35cqw}
+#caseEntry{left:26.5%;top:65.7%;width:26%;height:7.2%;background:linear-gradient(120deg,#601e3b,#291833);border:.2cqw solid #ffc773;box-shadow:0 .28cqw #160920;gap:.64cqw;font-size:1.75cqw;font-weight:bold;color:#ffeaaf}
 #caseEntry span{font-size:1.33cqw;color:white;font-weight:400}
 #caseEntry kbd{font-size:1.15cqw;border:.11cqw solid;padding:.12cqw .35cqw}
 #caseEntry:hover{filter:brightness(1.25)}
@@ -151,6 +154,7 @@ main.inCase .caseRule{display:inline}
   <footer><span id="modeHint"></span><span>← → 切换　1 / 3 选择</span></footer>
  </div>
 </dialog>
+<button id="arena" hidden title="切换对战和训练场地（X）"><kbd>X</kbd><span>天中校门</span> ⇄</button>
 <button id="caseEntry" hidden><kbd>G</kbd> 剧情模式 <span>消失的学费</span></button>
 <button id="start"><i></i><b>开始对战</b><span>ENTER</span></button>
 <button id="mode" title="切换对手（C 键）">双人对战</button>
