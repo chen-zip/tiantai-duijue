@@ -1,11 +1,11 @@
 'use strict';
-const caseBossLife=()=>(Q.hard?1100:900)+Math.max(0,living().length-3)*(Q.hard?170:125);
+const caseBossLife=()=>(Q.tier?1100:900)+Math.max(0,living().length-3)*(Q.tier?170:125);
 // 备战和实战共用数值。生存教学和复活赛保持原血量。
 function caseEncounter(node=Q.node){
  const [id,hp,level]=caseFoes[node];
  const cap=node==='boss'?caseBossLife()-(hasProof(2)?80:0):
-  Q.hard&&!['escape','tutor','revive'].includes(node)?Math.round(hp*1.15):hp;
- return [id,cap,Q.hard?Math.min(2,level+1):level];
+  Q.tier&&!['escape','tutor','revive'].includes(node)?Math.round(hp*1.15):hp;
+ return [id,cap,Q.tier===2?2:Q.tier?Math.min(2,level+1):level];
 }
 const caseTurn=()=>Q?.fight?.turn||0;
 const fightKeys=i=>keys[i||caseTurn()];
@@ -25,6 +25,7 @@ function installCaseFighters(){
  b.cap=f.cap;b.hp=b.trail=f.cap;b.boss=f.boss;
  if(f.boss){b.guardLimit=b.guardHP=200;b.specialSpent=true}
  if(Q.node==='wand')b.power=50;
+ if(Q.tier===2&&!b.boss&&!b.claude)b.power=70;
  if(Q.node==='escape')clock=15;
  if(Q.node==='tutor')clock=30;
  if(Q.node==='revive')member(p.role).hp=50;
@@ -167,6 +168,49 @@ function hitCaseDevice(){
   if(d.name==='保险柜'){players[1].stun=3;f.cool=3}
  }
 }
+// 与 roster 下标对应。极限只强化敌方，队员入队后仍用原版能力。
+const expertRules=[
+ '狂暴时打中普通格挡可续时。完美格挡或拉开距离，最多续 3 秒。',
+ '黑熊每次直接命中延长 1 秒，最多 3 秒。挡住攻击，等变身结束。',
+ '能量球直击返还 40 能量。跳过或格挡，别让奶龙连发。',
+ '魔法弹直击会让出招减速 1.5 秒。先挡弹，再近身。',
+ '镜像完美格挡可获得 20 盾。错开出拳节奏，避免连续抢攻。',
+ '光罩内直接命中会补充 15 盾。防住近身攻击，等光罩消退。',
+ '发射器第 4 秒加射一枚追踪弹。优先拆掉发射器。',
+ '冲撞直击后获得 35 盾。起跳或格挡，阻止充能。',
+ '二阶段起双震后追加落印。连跳两次，再横移出红区。',
+ '星链脉冲末段直击补充 25 盾。挡住最后一发。',
+ '干饭时勾拳、踢击和空袭打中普通格挡也能回血。完美格挡或退开。',
+ '近战打中普通格挡也能累积违规。变换距离，别一直防守。'
+];
+function expertStrike(p,o,m,guard,perfect,damage){
+ const f=Q.fight;
+ if(!p.hp||!o.hp||f.protect)return;
+ function shield(b,n){
+  b.shield=Math.min(80,b.shield+n);b.shieldTicks=Math.max(b.shieldTicks,480);
+  note(b,'护盾充能',.7);
+ }
+ if(!p.i){
+  if(o.yaru&&perfect)shield(o,20);
+  return;
+ }
+ if(perfect)return;
+ if(guard){
+  if(p.fish&&['hook','kick','air'].includes(m))eatRice(p);
+  if(p.claude&&isNormal(m))addViolation(p,10);
+ }
+ if((p.rage&&guard||p.bear&&!guard&&damage>0)&&(f.extended||0)<3){
+  f.extended=(f.extended||0)+1;
+  if(p.rage)p.rage+=120;else p.bear+=120;
+  note(p,'变身延长 1 秒',.65);
+ }
+ if(guard||!damage)return;
+ if(p.dragon&&m==='wave')changePower(p,40);
+ if(p.fan&&m==='bolt'){o.slow=Math.max(o.slow,1.5);note(o,'出招减速',.8)}
+ if(p.harry&&p.dome)shield(p,15);
+ if(p.rider&&m==='ram')shield(p,35);
+ if(p.bao&&m==='pulseEnd')shield(p,25);
+}
 function caseTick(dt){
  const f=Q.fight,[a,b]=players;
  for(const k of ['protect','aid','lock','resist','drink','remote','food','cool','reprieve'])if(f[k])f[k]=Math.max(0,f[k]-dt);
@@ -184,6 +228,9 @@ function caseTick(dt){
    d.pulse=2;
   }
  }
+ if(Q.tier===2&&b.rocket&&!b.rocket.dead&&b.rocket.t>=4&&!f.salvo){
+  f.salvo=true;fireBigMissile(b);note(b,'追加追踪弹',.8);
+ }
  if(!b.boss)return;
  f.pressure=Math.max(0,f.pressure-22*dt);
  if(f.burst&&(f.burst.t-=dt)<=0)f.burst=null;
@@ -196,15 +243,15 @@ function caseTick(dt){
  f.phase=Math.max(f.phase,fraction<=.3?3:fraction<=.7?2:1);
  if(b.freeze||b.ban||b.broken||f.protect)return;
  // 连续压制触发短霸体，破防、禁锢和封号期间不能反击。
- if(f.pressure>=(Q.hard?90:120)&&!f.reprieve){
-  f.pressure=0;f.reprieve=Q.hard?5:7;
+ if(f.pressure>=(Q.tier?90:120)&&!f.reprieve){
+  f.pressure=0;f.reprieve=Q.tier?5:7;
   b.armor=Math.round(1.05/step);b.stun=0;b.dx=0;
   f.cool=0;note(b,'拍板反击 · 霸体',1);
  }
  if(b.stun)return;
  if(f.cast){
   const s=f.cast;s.t-=dt;if(s.t>0)return;
-  f.cast=null;f.cool=[0,2.1,1.7,1.25][f.phase]*(Q.hard?.75:1);
+  f.cast=null;f.cool=[0,2.1,1.7,1.25][f.phase]*(Q.tier?.75:1);
   f.burst={kind:s.kind,x:s.x,width:s.width,t:.38};
   const inLane=Math.abs(a.x-s.x)<s.width;
   if(s.kind==='一票否决'){
@@ -213,7 +260,13 @@ function caseTick(dt){
    }else b.stun=.55;
   }else if(s.kind==='层层加码'){
    if(a.y<75&&!a.dash){takeDamage(a,24);a.vy=445;a.stun=.25}
-   if(--s.left>0){s.t=s.duration=.98;f.cast=s}else b.stun=.6;
+   if(--s.left>0){s.t=s.duration=.98;f.cast=s}
+   else if(Q.tier===2&&f.phase>=2){
+    // 落点在第二波结束时锁定，留出完整横移预警。
+    f.cast={kind:'一票否决',dir:s.dir,x:a.x,width:175,t:1.1,duration:1.1};
+    b.armor=Math.max(b.armor,Math.ceil(1.1/step));
+    f.last='一票否决';f.remote=3.4;
+   }else b.stun=.6;
   }else if(s.kind==='销毁账本'){
    f.device={x:720,name:'保险柜',hp:100,limit:8};f.cool=8;
   }else if(s.kind==='自愿购买'){
@@ -248,7 +301,7 @@ function caseTick(dt){
  }else{
   const pool=['自愿购买','一点心意','一票否决'];
   if(f.phase>=2)pool.push('统一征订','缝纫机乐队','层层加码');
-  if(Q.hard&&f.phase===1)pool.push('层层加码');
+  if(Q.tier&&f.phase===1)pool.push('层层加码');
   if(f.device?.hp>0)pool.splice(pool.indexOf('缝纫机乐队'),1);
   const choices=pool.filter(k=>k!==f.last&&(!f.remote||k==='自愿购买')&&(!f.until?.[k]||f.until[k]<=f.elapsed));
   if(!choices.length)return;
@@ -260,8 +313,8 @@ function caseTick(dt){
  f.cast={kind,dir,x:wave?W/2:charge?b.x+dir*w:a.x,width:wave?W/2:charge?w:stamp?175:160,
   t:duration,duration,left:wave?2:hasProof(1)?3:4};
  if(stamp||wave)b.armor=Math.max(b.armor,Math.ceil(duration/step));
- f.last=kind;if(!charge)f.remote=Q.hard?3.4:4.5;
- f.until??={};f.until[kind]=f.elapsed+({'自愿购买':7,'一点心意':7,'统一征订':18,'缝纫机乐队':21,'一票否决':10,'层层加码':15}[kind]||60)*(Q.hard?.75:1);
+ f.last=kind;if(!charge)f.remote=Q.tier?3.4:4.5;
+ f.until??={};f.until[kind]=f.elapsed+({'自愿购买':7,'一点心意':7,'统一征订':18,'缝纫机乐队':21,'一票否决':10,'层层加码':15}[kind]||60)*(Q.tier?.75:1);
  b.guard=false;b.dx=b.speed=0;sound('charge');
 }
 

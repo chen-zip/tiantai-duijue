@@ -8,7 +8,7 @@ function openCase(){
  caseHome={picks:picks.slice(),skins:baoSkin.slice(),bot};
  setupCaseBase();
  const saved=caseSave();
- Q={rev:0,page:'cover',saved:saved?caseMode(saved.run.hard)+' · '+caseTitles[saved.run.chapter]:'',album:caseAlbum(),team:[],log:[]};
+ Q={rev:0,page:'cover',saved:saved?caseMode(caseTier(saved.run))+' · '+caseTitles[saved.run.chapter]:'',album:caseAlbum(),team:[],log:[]};
  phase='adventure';sync();window.netCase?.();
 }
 function casePoint(e){
@@ -105,8 +105,8 @@ function qCover(opts){
  text('消失的学费',96,244,93,gold,12,'left',4);
  text('“上次交的资料费，资料呢？”',108,348,34,paper,4,'left');
  text('六章调查   ·   四件圣物   ·   全员天台车轮战',109,408,24,qMuted,0,'left');
- opts.forEach((o,i)=>qButton(i,110,450+i*80,468,68,o.label,o.desc,false,i===0));
- text('已收录结局  '+Q.album.length+' / 5',110,708,22,qBlue,0,'left');
+ opts.forEach((o,i)=>qButton(i,110,Q.saved?441+i*69:450+i*80,468,Q.saved?61:68,o.label,o.desc,false,i===0));
+ text('已收录结局  '+Q.album.length+' / 5',110,Q.saved?744:708,22,qBlue,0,'left');
  qButton('home',1196,38,190,48,'返回首页');
 }
 function qTalk(opts){
@@ -221,6 +221,7 @@ function qDetails(opts){
  if(p==='opening'){
   title='门把手转动了';
   sub='奶龙正在走廊值日。它把门一堵，举起了“课间禁止奔跑”的牌子。';
+  if(Q.tier===2){qFit('极限  /  '+expertRules[2],432,300,21,900,qPeach);top=335}
   extra='选完就开打  ·  击倒奶龙或坚持 15 秒  ·  战后恢复开打前状态';
  }
  if(p==='event'){[title,sub]=caseEvents[Q.event]}
@@ -239,6 +240,7 @@ function qDetails(opts){
   title=(boss?'最终决战':Q.node==='revive'?'复活赛':caseNodes[Q.node][0])+'   /   '+roster[id].name;
   sub=hp+' 生命   ·   AI 难度 '+levels[level]+'   ·   '+(boss?'不限时':Q.node==='tutor'?'30 秒':'60 秒');
   extra=({verify:'镜像也会切换三种形态。核验通过后，还得找管理员解封。',court:'望前臣举起一块鸡排：“下课前打赢我，今晚给你加餐！”',boss:Q.relic.length===4?'四院共鸣！强制收费已封印。':'圣物未集齐！每 10 秒扣血，首领回血。',tutor:'坚持 30 秒，完成 3 连击和 2 次完美格挡。',warehouse:'先攻击中场碎纸机，35 秒内打坏它再获胜，保住完整账本与冠冕。',rocket:'60 秒内击倒小勤，超时警察到场。',revive:'以 50 血单挑。赢了复活至 100 血，失败损失一瓶冰红茶。'})[Q.node]||'先选首发。替补自动接战，体力和一半剩余能量带到下一场。';
+  if(Q.tier===2)qFit('极限  /  '+expertRules[id],432,308,22,900,qPeach);
   portrait(id,1,1186,140,140);top=343;
  }
  if(p==='hub'){title='晚自习还剩 '+Q.actions+' 次行动';sub=Q.note||'前往天台将结束全部准备。';top=229}
@@ -250,7 +252,7 @@ function qDetails(opts){
  if(p==='lost'){title='调查中断';sub='挑战失败。保留本章开始前的所有收获，重新选择这章的路线。'}
  if(p==='receipt'||p==='reward'||p==='lost')extra=Q.summary||'';
  if(p==='ending'){
-  [title,sub]=caseEnds[Q.ending];extra=caseMode(Q.hard)+'   /   胜利 '+Q.wins+' 场   /   证据 '+Q.proof.length+'   /   圣物 '+Q.relic.length+'   /   '+Q.medals.join(' · ');
+  [title,sub]=caseEnds[Q.ending];extra=caseMode(Q.tier)+'   /   胜利 '+Q.wins+' 场   /   证据 '+Q.proof.length+'   /   圣物 '+Q.relic.length+'   /   '+Q.medals.join(' · ');
   if(!['failed','deal'].includes(Q.ending)){top=423;qFit('班级群通知：请于明天前缴纳毕业纪念册制作费，共计 888 元。',430,336,25,915,qPeach);text('三好东：“……谁有空再去一趟天台？”',430,384,25,paper,0,'left')}
  }
  qFit(title,430,166,41,735,gold,'left',2);
@@ -272,7 +274,7 @@ function drawCase(){
  else{qTeam();if(p==='map')qRoute(opts);else qDetails(opts)}
  rect(0,0,W,88,'#100c25f2');rect(0,87,W,2,'#bd8351');
  qFit(Q.scene==='intro'&&['opening','talk'].includes(p)?'序章  /  一点心意':'第 '+(Q.chapter+1)+' 章  /  '+caseTitles[Q.chapter],46,44,31,402,gold,'left',1);
- text(caseMode(Q.hard),500,44,24,Q.hard?qPeach:qBlue);
+ text(caseMode(Q.tier),500,44,24,Q.tier?qPeach:qBlue);
  text('¥ '+Q.money,666,44,30,paper,0,'right');
  if(!['file','bag','history'].includes(p)){
   if(['prep','map','hub','shop'].includes(p))qButton('bag',693,20,156,48,'背包 '+Q.bag.length+'/5');
