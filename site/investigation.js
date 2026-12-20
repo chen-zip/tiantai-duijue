@@ -33,12 +33,14 @@ function closeCase(){
  }
  Q=caseHome=caseCheckpoint=null;caseAuto=false;caseWarning='';
 }
-const caseMode=hard=>hard?'困难':'普通';
-function newInvestigation(hard){
- if(!Q.saved)return beginCase(false,hard);
- Q.pendingHard=hard;Q.page='confirm';
+// 首版存档没有难度，双难度版本使用 hard 布尔值。
+const caseTier=run=>run.tier??(run.hard?1:0);
+const caseMode=tier=>['普通','困难','极限'][tier];
+function newInvestigation(tier){
+ if(!Q.saved)return beginCase(false,tier);
+ Q.pendingTier=tier;Q.page='confirm';
 }
-function beginCase(resume=false,hard=false){
+function beginCase(resume=false,tier=0){
  if(remoteCase()||!['home','adventure'].includes(phase)||paused||demo||!loaded)return;
  const save=resume&&caseSave();
  if($('modePicker').open)$('modePicker').close();
@@ -46,9 +48,9 @@ function beginCase(resume=false,hard=false){
  setupCaseBase();
  if(save){
   Q=save.run;caseCheckpoint=save.checkpoint;
-  Q.hard=caseCheckpoint.hard=!!Q.hard;
+  Q.tier=caseCheckpoint.tier=caseTier(Q);
  }else{
-  Q={rev:0,hard,chapter:0,stage:0,team:[],money:20,bag:[0],relic:[],proof:[],boost:[],seen:[],log:[],
+  Q={rev:0,tier,chapter:0,stage:0,team:[],money:20,bag:[0],relic:[],proof:[],boost:[],seen:[],log:[],
    medals:[],focus:4,actions:3,done:[],tutor:false,solo:true,wins:0,visits:[],usedLife:false};
   recruit(4);caseRoute();caseSpeak('intro','opening');
   caseCheckpoint=cloneCase(Q);
@@ -277,11 +279,12 @@ function caseOptions(){
  switch(Q.page){
  case 'cover':
   if(Q.saved)add('继续调查',Q.saved,()=>beginCase(true));
-  add('普通 · 新调查','原版难度，适合初次调查',()=>newInvestigation(false));
-  add('困难 · 新调查','对手更强，首领更频繁反击',()=>newInvestigation(true));
+  add('普通 · 新调查','原版难度，适合初次调查',()=>newInvestigation(0));
+  add('困难 · 新调查','对手更强，首领更频繁反击',()=>newInvestigation(1));
+  add('极限 · 新调查','全员天中之颠，解锁专属战斗机制',()=>newInvestigation(2));
   break;
  case 'confirm':
-  add('保留存档','返回',go('cover'));add('重新开始 · '+caseMode(Q.pendingHard),'覆盖本机当前进度',()=>beginCase(false,Q.pendingHard));break;
+  add('保留存档','返回',go('cover'));add('重新开始 · '+caseMode(Q.pendingTier),'覆盖本机当前进度',()=>beginCase(false,Q.pendingTier));break;
  case 'talk':
   add('继续','Enter',caseDialog);
   add(caseAuto?'停止自动':'自动播放','',()=>{caseAuto=!caseAuto});
