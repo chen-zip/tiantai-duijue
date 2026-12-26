@@ -1,11 +1,15 @@
 'use strict';
 const caseBossLife=()=>(Q.tier?1100:900)+Math.max(0,living().length-3)*(Q.tier?170:125);
-// 备战和实战共用数值。生存教学和复活赛保持原血量。
+const earlyRecruit=node=>['fish','bear','wand'].includes(node);
+// 前三场招募逐步升温，复活赛统一使用普通陪练。
 function caseEncounter(node=Q.node){
  const [id,hp,level]=caseFoes[node];
- const cap=node==='boss'?caseBossLife()-(hasProof(2)?80:0):
-  Q.tier&&!['escape','tutor','revive'].includes(node)?Math.round(hp*1.15):hp;
- return [id,cap,Q.tier===2?2:Q.tier?Math.min(2,level+1):level];
+ if(node==='revive')return [id,hp,level];
+ let cap=hp;
+ if(node==='boss')cap=caseBossLife()-(hasProof(2)?80:0);
+ else if(earlyRecruit(node))cap=hp-(Q.tier?0:15);
+ else if(Q.tier&&!['escape','tutor'].includes(node))cap=Math.round(hp*1.15);
+ return [id,cap,Math.min(2,level+Q.tier)];
 }
 const caseTurn=()=>Q?.fight?.turn||0;
 const fightKeys=i=>keys[i||caseTurn()];
@@ -25,10 +29,10 @@ function installCaseFighters(){
  b.cap=f.cap;b.hp=b.trail=f.cap;b.boss=f.boss;
  if(f.boss){b.guardLimit=b.guardHP=200;b.specialSpent=true}
  if(Q.node==='wand')b.power=50;
- if(Q.tier===2&&!b.boss&&!b.claude)b.power=70;
+ if(Q.tier===2&&!b.boss&&!b.claude&&!earlyRecruit(Q.node)&&Q.node!=='revive')b.power=70;
  if(Q.node==='escape')clock=15;
  if(Q.node==='tutor')clock=30;
- if(Q.node==='revive')member(p.role).hp=50;
+ if(Q.node==='revive')member(p.role).hp=70;
  prepareHero(p);
 }
 function prepareHero(p){
@@ -114,7 +118,7 @@ function caseSkill(action,source=0){
  if(!Q?.fight||phase!=='play'||paused||viewing()||players.some(p=>p.cast)||freeze>0)return;
  if(window.NETROLE==='guest'){window.netChoose?.('skill',action);return}
  const f=Q.fight,[p,b]=players;
- if(Q.node==='escape'&&action!=='pass')return;
+ if(['escape','revive'].includes(Q.node)&&action!=='pass')return;
  if(!p.hp||!b.hp)return;
  if(action==='pass'){
   if(source!==f.turn||window.NETROLE==='host'&&!window.NETPEER)return;
@@ -178,7 +182,7 @@ const expertRules=[
  '光罩内直接命中会补充 15 盾。防住近身攻击，等光罩消退。',
  '发射器第 4 秒加射一枚追踪弹。优先拆掉发射器。',
  '冲撞直击后获得 35 盾。起跳或格挡，阻止充能。',
- '二阶段起双震后追加落印。连跳两次，再横移出红区。',
+ '二阶段起双震后追加落印。君乐宝战队空降三轮，逐次横移或完美格挡。',
  '星链脉冲末段直击补充 25 盾。挡住最后一发。',
  '干饭时勾拳、踢击和空袭打中普通格挡也能回血。完美格挡或退开。',
  '近战打中普通格挡也能累积违规。变换距离，别一直防守。'
@@ -210,6 +214,13 @@ function expertStrike(p,o,m,guard,perfect,damage){
  if(p.harry&&p.dome)shield(p,15);
  if(p.rider&&m==='ram')shield(p,35);
  if(p.bao&&m==='pulseEnd')shield(p,25);
+}
+// 每波锁定一次位置，预警期间不追踪。换人、禁锢时与其他首领技能一起暂停。
+function sponsorWave(f,a,b,left=Q.tier===2?3:2){
+ const duration=[1.55,1.3,1.12][Q.tier],width=[160,185,205][Q.tier];
+ f.cast={kind:'招商引资',x:a.x,width,dir:sign(a.x-b.x)||1,left,total:Q.tier===2?3:2,t:duration,duration};
+ b.armor=Math.max(b.armor,Math.ceil(duration/step));
+ b.guard=false;b.dx=b.speed=0;sound('charge');
 }
 function caseTick(dt){
  const f=Q.fight,[a,b]=players;
@@ -254,7 +265,18 @@ function caseTick(dt){
   f.cast=null;f.cool=[0,2.1,1.7,1.25][f.phase]*(Q.tier?.75:1);
   f.burst={kind:s.kind,x:s.x,width:s.width,t:.38};
   const inLane=Math.abs(a.x-s.x)<s.width;
-  if(s.kind==='一票否决'){
+  if(s.kind==='招商引资'){
+   if(inLane){
+    if(a.guard&&a.guardTime<GUARD.perfectWindow){
+     takeDamage(b,30);note(b,'完美格挡 · 撤资',.8);
+    }else{
+     takeDamage(a,a.guard?8:28,a.guard);
+     if(!a.guard)a.stun=.2;
+    }
+   }
+   if(s.left>1&&b.hp>0&&a.hp>0)sponsorWave(f,a,b,s.left-1);
+   else{b.armor=0;b.stun=Math.max(b.stun,.85)}
+  }else if(s.kind==='一票否决'){
    if(inLane){
     takeDamage(a,34);a.stun=.32;a.dx=sign(a.x-s.x)*470;
    }else b.stun=.55;
@@ -292,6 +314,10 @@ function caseTick(dt){
  if(!f.shields.includes(f.phase)){
   f.shields.push(f.phase);b.shield=75+20*f.phase-(hasProof(0)?30:0);b.shieldTicks=960;f.barrier=true;f.cool=.75;
   note(b,'金钱护体',1);return;
+ }
+ if(f.phase>=2&&f.sponsored!==f.phase){
+  f.sponsored=f.phase;
+  sponsorWave(f,a,b);return;
  }
  let kind;
  if(fraction<=.25&&!f.final){
