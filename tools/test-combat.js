@@ -17,6 +17,15 @@ for(const [,name] of page.matchAll(/<script src="([\w-]+\.js)"><\/script>/g)){
  vm.runInContext(src,context,{filename:name});
 }
 function checks(){
+ assert.equal(characterPages.length,roster.length);
+ for(const [i,[name,,subtitle,rows]] of characterPages.entries()){
+  assert.equal(name,roster[i].name);assert.ok(subtitle.includes(roster[i].skill));
+  assert.equal(rows[3][1],expertRules[i]);
+ }
+ for(const pages of guideSections)for(const [label,title,sub,rows] of pages){
+  assert.ok(label&&title&&sub&&rows.length);
+  for(const [heading,body] of rows)assert.ok(heading&&body);
+ }
  let seed=125;
  Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  function match(a=0,b=2,train=false){
@@ -397,14 +406,23 @@ function campaignChecks(){
  function tea(){
   Q.bag.unshift(2);caseCommand('bag');caseCommand('pick10');caseCommand(0);page('fight');
  }
- tea();phase='play';clock=0;checkDuelEnd();counter=0;update(step);
+ const beforeTea=[Q.wins,Q.money];
+ tea();assert.equal(players[0].hp,70);assert.equal(players[1].hp,80);
+ phase='play';clock=0;checkDuelEnd();counter=0;update(step);
  page('map');assert.equal(member(10).hp,0);
- tea();finish();page('map');assert.equal(member(10).hp,100);assert.equal(Q.stage,0);
+ tea();finish();page('map');assert.equal(member(10).hp,70);assert.equal(Q.stage,0);
+ assert.deepEqual([Q.wins,Q.money],beforeTea);
+ assert.equal(caseSave().run.teaChapter,Q.chapter);
+ member(10).hp=0;Q.bag.unshift(2);caseCommand('bag');caseCommand('pick10');
+ assert.equal(caseOptions()[0].off,true);caseCommand(0);page('bag');assert.equal(Q.bag.shift(),2);
+ member(10).hp=70;last();
  pick('drill');caseCommand(0);players[0].hp=100;Q.fight.noHit=false;finish();
- assert.equal(member(4).hp,128);assert.equal(member(10).hp,100);next();
+ assert.equal(member(4).hp,128);assert.equal(member(10).hp,70);next();
  pick('lead');next();member(10).hp=0;fight('bear');
  assert.equal(member(4).hp,166); // 18 基础、10 金杯、10 无伤，无章末全体恢复
  assert.equal(member(10).hp,0);
+ Q.bag.unshift(2);caseCommand('bag');caseCommand('pick10');
+ assert.equal(caseOptions()[0].off,false);Q.bag.shift();last();
  pick('ride');caseCommand(0);caseCommand(0);finish();next();
  pick('clinic');last();fight('wand');
  pick('rocket');assert.equal(arenaIndex(),1);caseCommand(0);assert.equal(arenaIndex(),1);finish();next();pick('lead');next();pick('warehouse');caseCommand(0);
@@ -443,15 +461,15 @@ function campaignChecks(){
  assert.equal(caseSave().run.ending,'truth');
  const old=caseSave();delete old.run.tier;delete old.checkpoint.tier;
  save.set(caseSlot,JSON.stringify(old));caseCommand(0);page('ending');
- assert.equal(Q.tier,0);assert.deepEqual(caseEncounter('fish'),[10,150,0]);
+ assert.equal(Q.tier,0);assert.deepEqual(caseEncounter('fish'),[10,135,0]);
  caseCommand(0);caseCommand(2);caseCommand(1);assert.equal(Q.tier,1);
  const legacy=caseSave();
  for(const state of [legacy.run,legacy.checkpoint]){delete state.tier;state.hard=true}
  save.set(caseSlot,JSON.stringify(legacy));
  exitCase();openCase();caseCommand(0);assert.equal(Q.tier,1);
  assert.equal(caseCheckpoint.tier,1);
- assert.deepEqual(caseEncounter('fish'),[10,173,1]);
- assert.deepEqual(caseEncounter('wand'),[3,230,2]);
+ assert.deepEqual(caseEncounter('fish'),[10,150,1]);
+ assert.deepEqual(caseEncounter('wand'),[3,200,2]);
  assert.deepEqual(caseEncounter('escape'),[2,75,1]);
  Q.proof=[0,1,2,3,4,5];Q.relic=[0,1,2,3];
  Q.node='boss';casePrep();startCaseFight();phase='play';
@@ -464,7 +482,7 @@ function campaignChecks(){
  assert.equal(Q.tier,2);assert.equal(caseCheckpoint.tier,2);
  for(const node in caseFoes){
   const [id,hp,level]=caseEncounter(node);
-  assert.equal(level,2);assert.ok(expertRules[id]);
+  assert.equal(level,node==='revive'?0:2);assert.ok(expertRules[id]);
   Q.tier=1;assert.equal(caseEncounter(node)[1],hp);Q.tier=2;
  }
  function duel(node){
@@ -472,7 +490,7 @@ function campaignChecks(){
   return players[1];
  }
  const fish=duel('fish');
- assert.equal(fish.power,70);fish.hp=80;startFeast(fish);
+ assert.equal(fish.power,35);fish.hp=80;startFeast(fish);
  const defender=players[0];defender.guard=true;defender.guardTime=1;
  strike(fish,defender,'kick',-1);assert.equal(fish.hp,140);
  defender.block=defender.guardTime=fish.mealDelay=0;
@@ -488,6 +506,31 @@ function campaignChecks(){
  const qin=duel('rocket');qin.rocket={x:700,t:4,dead:true};
  caseTick(step);assert.equal(rockets.length,0);qin.rocket.dead=false;
  caseTick(step);caseTick(step);assert.equal(rockets.length,1);
+ const mirror=duel('verify'),hero4=players[0];
+ hero4.form='human';hero4.shield=25;beginYaru(hero4);assert.equal(hero4.shield,55);
+ hero4.shieldClock=1;stepForm(hero4);assert.equal(hero4.shield,55);
+ for(const form of ['light','dark']){
+  hero4.form=form;hero4.shield=10;beginYaru(hero4);assert.equal(hero4.shield,30);
+ }
+ mirror.form='human';beginYaru(mirror);assert.equal(mirror.shield,0);
+ for(const tier of [0,1,2]){
+  Q.tier=tier;
+  const boss=duel('boss'),f=Q.fight,a=players[0];boss.hp=boss.cap*.65;
+  f.cool=0;caseTick(step);assert.ok(f.barrier);
+  f.cool=0;caseTick(step);assert.equal(f.cast.kind,'招商引资');
+  assert.equal(f.cast.left,tier===2?3:2);
+  const snapshot=JSON.parse(JSON.stringify(netSnap()));f.cast=null;netApply(snapshot,step);
+  assert.equal(f.cast.kind,'招商引资');assert.equal(f.cast.total,tier===2?3:2);
+  const t=f.cast.t;f.protect=.5;caseTick(step);assert.equal(f.cast.t,t);f.protect=0;
+  const start=a.hp;a.x+=250;f.cast.t=0;caseTick(step);
+  assert.equal(a.hp,start);assert.equal(f.cast.x,a.x);
+  a.guard=true;a.guardTime=0;const shield=boss.shield;
+  f.cast.t=0;caseTick(step);assert.ok(boss.shield<shield);assert.equal(a.hp,start);
+  if(tier===2){a.guard=false;f.cast.t=0;caseTick(step);assert.ok(a.hp<start)}
+  assert.equal(f.cast,null);assert.ok(boss.stun>0);
+  boss.hp=boss.cap*.29;boss.stun=f.cool=0;caseTick(step);
+  f.cool=0;caseTick(step);assert.equal(f.cast.kind,'招商引资');
+ }
  const chief=duel('boss'),final=Q.fight;
  final.phase=2;players[0].y=100;
  final.cast={kind:'层层加码',width:720,x:720,dir:-1,t:0,left:1};

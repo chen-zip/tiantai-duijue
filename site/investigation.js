@@ -178,7 +178,7 @@ function endCase(id){
 function caseAlbum(){try{return JSON.parse(localStorage.getItem(caseSlot+'.album'))||[]}catch{return []}}
 function caseWin(){
  const k=Q.node,f=Q.fight,player=players[0];
- Q.wins++;Q.money+=k==='elite'?25:15;
+ if(k!=='revive'){Q.wins++;Q.money+=k==='elite'?25:15}
  if(k!=='revive'&&k!=='boss'){
   const healed=[];
   for(const id of f.used){
@@ -198,8 +198,8 @@ function caseWin(){
   return;
  }
  if(k==='revive'){
-  const m=member(Q.rescue);m.hp=100;Q.node=Q.previous;
-  Q.page=Q.returnTo;Q.note=roster[m.id].name+' 复活赛获胜，恢复 100 血。';return;
+  const m=member(Q.rescue);m.hp=70;Q.teaChapter=Q.chapter;Q.node=Q.previous;
+  Q.page=Q.returnTo;Q.note=roster[m.id].name+' 复活赛获胜，恢复 70 血。本章冰红茶已救过人。';return;
  }
  if(k==='fish'){
   recruit(10);collect(Q.relic,0);giveFood(0);giveFood(0);
@@ -279,9 +279,9 @@ function caseOptions(){
  switch(Q.page){
  case 'cover':
   if(Q.saved)add('继续调查',Q.saved,()=>beginCase(true));
-  add('普通 · 新调查','原版难度，适合初次调查',()=>newInvestigation(0));
+  add('普通 · 新调查','招募战较轻松，适合初次调查',()=>newInvestigation(0));
   add('困难 · 新调查','对手更强，首领更频繁反击',()=>newInvestigation(1));
-  add('极限 · 新调查','全员天中之颠，解锁专属战斗机制',()=>newInvestigation(2));
+  add('极限 · 新调查','主线天中之颠，解锁专属战斗机制',()=>newInvestigation(2));
   break;
  case 'confirm':
   add('保留存档','返回',go('cover'));add('重新开始 · '+caseMode(Q.pendingTier),'覆盖本机当前进度',()=>beginCase(false,Q.pendingTier));break;
@@ -357,12 +357,12 @@ function caseOptions(){
  }
  case 'bag':
   Q.bag.forEach((id,i)=>{
-   const dead=who.hp<=0;
-   add(foods[id][0],dead&&id===2?'单人复活赛 · 胜利恢复 100 血':foods[id][2],()=>{
+   const dead=who.hp<=0,used=Q.teaChapter===Q.chapter;
+   add(foods[id][0],dead&&id===2?(used?'本章已复活过队员':'70 血单挑 · 胜利复活至 70 血'):foods[id][2],()=>{
     Q.bag.splice(i,1);
     if(dead){Q.rescue=who.id;Q.previous=Q.node;Q.node='revive';Q.order=[who.id];startCaseFight()}
     else{eatCase(who,id);Q.note=roster[who.id].name+' 使用了'+foods[id][0]}
-   },dead&&(id!==2||!['map','hub'].includes(Q.returnTo)),id);
+   },dead&&(used||id!==2||!['map','hub'].includes(Q.returnTo)),id);
   });
   add('返回','继续当前路线',go(Q.returnTo));break;
  case 'lost':case 'ending':

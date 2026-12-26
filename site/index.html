@@ -137,6 +137,7 @@ main.inCase .matchRule, .caseRule{display:none}
 main.inCase .caseRule{display:inline}
 </style>
 <link rel="stylesheet" href="practice.css">
+<link rel="stylesheet" href="guide.css">
 <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
 </head>
 <body>
@@ -153,6 +154,17 @@ main.inCase .caseRule{display:inline}
   </div>
   <footer><span id="modeHint"></span><span>← → 切换　1 / 3 选择</span></footer>
  </div>
+</dialog>
+<button id="guideEntry" class="sideAction" hidden aria-haspopup="dialog"><kbd>H</kbd> 玩法与角色图鉴</button>
+<dialog id="guide" aria-label="玩法与角色图鉴">
+ <header><strong>天台手册</strong><div id="guideTabs">
+  <button>模式指南</button><button>角色图鉴</button><button>剧情手册</button>
+ </div><button id="guideClose">返回　Esc</button></header>
+ <div class="guideBody">
+  <div id="guideList" aria-label="条目"></div>
+  <section id="guidePage" aria-live="polite"></section>
+ </div>
+ <footer><span>← → 切换栏目　　↑ ↓ 翻页</span><button id="guidePrev">上一页</button><b id="guideCount"></b><button id="guideNext">下一页</button></footer>
 </dialog>
 <button id="arena" hidden title="切换对战和训练场地（X）"><kbd>X</kbd><span>天中校门</span> ⇄</button>
 <button id="caseEntry" hidden><kbd>G</kbd> 剧情模式 <span>消失的学费</span></button>
@@ -247,6 +259,7 @@ main.inCase .caseRule{display:inline}
 <script src="investigation.js"></script>
 <script src="case-combat.js"></script>
 <script src="case-view.js"></script>
+<script src="guide.js"></script>
 <script src="main.js"></script>
 <script src="net.js"></script>
 </body>

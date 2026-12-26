@@ -18,13 +18,13 @@ function duoPoseData(side,f){
  return [sprites[47+side],x,y,418,side?410:411,(side?sealPivot:mealPivot)[n],.856];
 }
 const duoPortraitSheet=role=>sprites[role===FISH?49:50];
-function duoPortrait(role,side,x,y,size){
+function duoPortrait(role,side,x,y,size,target=ctx){
  const crop=role===FISH?[253,58,680,680]:[300,0,620,620];
  const flip=role===CLAUDE?!side:side;
- ctx.save();ctx.translate(x+(flip?size:0),y);ctx.scale(flip?-1:1,1);
- rect(0,0,size,size,role===FISH?'#213e79':'#70302a');
- ctx.drawImage(duoPortraitSheet(role),...crop,0,0,size,size);
- ctx.restore();
+ target.save();target.translate(x+(flip?size:0),y);target.scale(flip?-1:1,1);
+ target.fillStyle=role===FISH?'#213e79':'#70302a';target.fillRect(0,0,size,size);
+ target.drawImage(duoPortraitSheet(role),...crop,0,0,size,size);
+ target.restore();
 }
 const duoPoses=[0,1,4,6,9,15,3,12,14,1,2,1,5,7,8,10,11,15];
 function drawDuo(p){

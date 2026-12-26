@@ -226,7 +226,7 @@ function qDetails(opts){
  }
  if(p==='event'){[title,sub]=caseEvents[Q.event]}
  if(p==='boost'){title='临场发挥';sub='选择一项全队强化，持续到本次调查结束。'}
- if(p==='bag'){title='背包　'+Q.bag.length+' / 5';sub='先选左侧队员，再点物品。战斗中按 O 使用第一件。';extra='倒下的同学可在地图或晚自习用冰红茶参加复活赛。'}
+ if(p==='bag'){title='背包　'+Q.bag.length+' / 5';sub='先选左侧队员，再点物品。战斗中按 O 使用第一件。';extra='地图或晚自习可用冰红茶救人。每章限成功一次，无奖金，不计胜场。'}
  if(p==='receipt'||p==='reward'){
   const prize={fish:0,wand:1,warehouse:2,ban:3}[Q.node];
   if(prize!=null&&hasRelic(prize)){
@@ -239,8 +239,10 @@ function qDetails(opts){
   const [id,hp,level]=caseEncounter(),boss=Q.node==='boss';
   title=(boss?'最终决战':Q.node==='revive'?'复活赛':caseNodes[Q.node][0])+'   /   '+roster[id].name;
   sub=hp+' 生命   ·   AI 难度 '+levels[level]+'   ·   '+(boss?'不限时':Q.node==='tutor'?'30 秒':'60 秒');
-  extra=({verify:'镜像也会切换三种形态。核验通过后，还得找管理员解封。',court:'望前臣举起一块鸡排：“下课前打赢我，今晚给你加餐！”',boss:Q.relic.length===4?'四院共鸣！强制收费已封印。':'圣物未集齐！每 10 秒扣血，首领回血。',tutor:'坚持 30 秒，完成 3 连击和 2 次完美格挡。',warehouse:'先攻击中场碎纸机，35 秒内打坏它再获胜，保住完整账本与冠冕。',rocket:'60 秒内击倒小勤，超时警察到场。',revive:'以 50 血单挑。赢了复活至 100 血，失败损失一瓶冰红茶。'})[Q.node]||'先选首发。替补自动接战，体力和一半剩余能量带到下一场。';
+  extra=({verify:'镜像也会切换三种形态。核验通过后，还得找管理员解封。',court:'望前臣举起一块鸡排：“下课前打赢我，今晚给你加餐！”',boss:Q.relic.length===4?'四院共鸣！强制收费已封印。':'圣物未集齐！每 10 秒扣血，首领回血。',tutor:'坚持 30 秒，完成 3 连击和 2 次完美格挡。',warehouse:'先攻击中场碎纸机，35 秒内打坏它再获胜，保住完整账本与冠冕。',rocket:'60 秒内击倒小勤，超时警察到场。',revive:'70 血单挑，胜利复活至 70 血，失败损失一瓶冰红茶。'})[Q.node]||'先选首发。替补自动接战，体力和一半剩余能量带到下一场。';
   if(Q.tier===2)qFit('极限  /  '+expertRules[id],432,308,22,900,qPeach);
+  else if(boss)qFit('招商引资  /  君乐宝战队连续空降。横移躲开，或完美格挡反击。',432,308,22,900,qPeach);
+  else if(Q.order[0]===4)qFit('三好东  /  变身时保留已有护盾，光、暗形态追加 20 盾，人形态追加 30 盾。',432,308,22,900,qPeach);
   portrait(id,1,1186,140,140);top=343;
  }
  if(p==='hub'){title='晚自习还剩 '+Q.actions+' 次行动';sub=Q.note||'前往天台将结束全部准备。';top=229}
@@ -310,6 +312,10 @@ function drawCaseCombat(){
  rect(0,729,W,81,'#110c26');
  const turn=caseTurn(),aid=f.line.find(n=>n!==picks[0]&&member(n).hp>0&&!f.assists.includes(n));
  qFit((turn?'2P  ← ↑ ↓ →  /  1 2 3':'1P  A W S D  /  J K L')+'    H 交接'+(f.boss||f.line.length<2?'':'    B 换人'),36,752,22,577,qBlue);
+ if(Q.node==='revive'){
+  text('冰红茶复活赛  ·  单挑禁用援助与道具',36,785,20,paper,0,'left');
+  text('获胜恢复 70 血  ·  本章限成功一次',855,767,24,gold,0,'left');return;
+ }
  if(Q.node==='escape'){
   text('战后恢复到开打前的状态',36,785,20,paper,0,'left');
   text('J 出拳    K 踢腿    S 防御    W 跳跃',855,767,24,gold,0,'left');return;
@@ -332,9 +338,33 @@ const verdictHints={
  '一票否决':'走出红区 · 不可格挡','层层加码':'起跳躲避','自愿购买':'起跳躲避',
  '销毁账本':'攻击保险柜','缝纫机乐队':'摧毁机器','统一征订':'离开红区','一点心意':'起跳或完美格挡'
 };
+function drawSponsorTeam(s,t){
+ const x=s.x,w=s.width,y=ground;
+ ctx.save();
+ rect(x-w,y-340,w*2,340,grad(y-340,340,'#ff552000','#ff552046','#ff452990'));
+ for(const edge of [x-w,x+w])rect(edge-2,y-335,4,335,qPeach);
+ rect(x-w,y-12,w*2,12,'#46182b');rect(x-w*t,y-10,w*t*2,8,gold);
+ for(let i=-1;i<=1;i++){
+  const cx=x+i*w*.62,cy=y-48-(1-t**4)*(300+Math.abs(i)*10);
+  ctx.save();ctx.translate(cx,cy);ctx.scale(.88,.88);
+  const trim=['#0b8e89','#1759b8','#0b8e89'][i+1];
+  for(const dx of [-28,24])rect(dx,-83,4,36,'#b7f9ff99');
+  for(const dx of [-29,12])rect(dx,35,17,12,ink);
+  cut(-41,-49,82,92,7,ink);rect(-37,-44,74,82,paper);
+  rect(-34,-54,68,12,trim);rect(-37,9,74,28,trim);
+  for(const dx of [-20,10])rect(dx,-24,10,16,ink);
+  rect(-12,-3,24,5,ink);text('君乐宝',0,22,19,paper);
+  ctx.restore();
+ }
+ qFrame(413,168,614,82,gold,'#12132df5');
+ text('招商引资  /  君乐宝战队    '+(s.total-s.left+1)+' / '+s.total,720,193,27,gold);
+ text('横移出红区  ·  完美格挡反击',720,227,22,paper);
+ ctx.restore();
+}
 function drawVerdictCast(s){
  const wave=s.kind==='层层加码',stamp=s.kind==='一票否决';
  const x=s.x,w=s.width,t=clamp(1-s.t/s.duration,0,1),y=ground;
+ if(s.kind==='招商引资')return drawSponsorTeam(s,t);
  const color=wave?'#ffbc33':'#ff503e';
  ctx.save();
  if(s.kind!=='销毁账本'&&s.kind!=='缝纫机乐队'){
@@ -377,7 +407,10 @@ function drawVerdictCast(s){
 function drawVerdictBurst(s){
  const k=clamp(s.t/.38,0,1),wave=s.kind==='层层加码';
  ctx.save();ctx.globalAlpha=k;
- if(wave){
+ if(s.kind==='招商引资'){
+  rect(s.x-s.width,ground-18,s.width*2,18,paper);
+  for(let j=-5;j<=5;j++)rect(s.x+j*s.width/6,ground-24-(1-k)*(100+55*Math.cos(j*3)),12,24,qBlue);
+ }else if(wave){
   rect(0,ground-75,W,75,grad(ground-75,75,'#fc8c1500','#ff9f36','#fff6a9'));
   for(let i=0;i<38;i++){
    const x=i*39,y=ground-22-(1-k)*(80+(i*47)%145);

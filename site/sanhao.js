@@ -19,8 +19,12 @@ function castForm(p,o){
  tone(hz,hz*1.5,.33,.15,'triangle');
 }
 function beginYaru(p){
- const o=players[1-p.i];
- p.shield=0;p.shieldTicks=0;
+ // 调查队三好东变身时保留道具盾，并立即获得护盾。
+ if(Q?.fight&&!p.i){
+  const bonus=p.form==='human'?YARU.shield:20;
+  p.shield+=bonus;note(p,'变身护盾 +'+bonus,1);
+ }else p.shield=0;
+ p.shieldTicks=0;
  p.shieldClock=p.form==='human'?YARU.period:0;
  shake=10;dust(p);
  sparks(p.x,ground-168,forms[p.form].color,36,'ring',p.face);
@@ -29,6 +33,7 @@ function beginYaru(p){
 function stepForm(p){
  if(p.form!=='human'||p.hp<=0||--p.shieldClock>0)return;
  p.shieldClock=YARU.period;
+ if(Q?.fight&&!p.i&&p.shield>=YARU.shield)return;
  p.shield=YARU.shield;
  sparks(p.x,ground-p.y-165,forms.human.color,15,'ring',p.face);
  note(p,'护盾 30',.65);

@@ -195,7 +195,7 @@ function strike(p,o,m,d,shotY){
  if(!heavy&&!pulse)changePower(p,guard?6:14);
  recordStrike(p,o,m,guard,perfect,damage);
  duoHit(p,o,m,guard,perfect,damage);
- if(Q?.tier===2&&Q.fight)expertStrike(p,o,m,guard,perfect,damage);
+ if(Q?.tier===2&&Q.fight&&Q.node!=='revive')expertStrike(p,o,m,guard,perfect,damage);
  if(!p.dash&&!bolt&&!pulse&&(o.x<134||o.x>W-134))p.dx=-d*(heavy?610:345);
  const height=fire?flameContact(p,m,Math.abs(o.x-p.x)-73):a.level;
  const atY=shotY??ground-clamp(p.y+height,o.y+75,o.y+310);
