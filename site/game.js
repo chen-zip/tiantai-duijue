@@ -65,9 +65,9 @@ function endChain(p){
  p.combo=p.link=p.comboDamage=p.normalHits=p.normalDamage=0;
  p.confirm=false;
 }
-const reachFor=(p,m)=>moveFor(p,m).reach*(p.rage>0?RAGE.reach:1)*(p.dome>0?DOME.reach:1)+(p.form==='light'?YARU.reach:0)+(!p.i&&Q&&hasRelic(2)?25:0);
-const buffed=p=>(p.bao&&(p.action==='wave'||p.shield>0))||!!p.dash||p.rage>0||p.bear>0||p.ride>0||p.dome>0||p.feast>0||p.stamp>0||p.reviewLock>0;
-const powerCap=p=>p.claude?REVIEW.full:100;
+const reachFor=(p,m)=>moveFor(p,m).reach*(p.rage>0?RAGE.reach:1)*(p.dome>0?DOME.reach:1)+(p.form==='light'?(p.tower?40:YARU.reach):0)+(p.extraReach||0)+(!p.i&&Q&&hasRelic(2)?25:0);
+const buffed=p=>(p.bao&&(p.action==='wave'||p.shield>0&&(!p.tower||p.shieldTicks>0)))||!!p.dash||p.rage>0||p.bear>0||p.ride>0||p.dome>0||p.feast>0||p.stamp>0||p.reviewLock>0;
+const powerCap=p=>p.cost??(p.claude?REVIEW.full:100);
 const GUARD={max:100,breakSeconds:.65,recoveryDelay:1.5,regen:22,perfectWindow:.085,reflect:.2,
  cost:{punch:12,hook:18,kick:25,air:22,wave:30,bolt:12,sweep:25,ram:60,
        pulse:12,pulseEnd:24,rocket:10,missile:30,bar:12}};

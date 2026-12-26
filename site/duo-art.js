@@ -35,7 +35,7 @@ function drawDuo(p){
  else if(phase==='ko'||phase==='result')f=duoPoses[k];
  else if(p.stamp)f=16+Math.floor(7*(1-p.stamp/REVIEW.wind));
  else if(p.cast)f=23;
- else if(!k&&p.reviewLock>REVIEW.duration+REVIEW.cooldown-30)f=24;
+ else if(!k&&p.reviewLock>(p.tower?(players[1-p.i].chief?1320:960):REVIEW.duration+REVIEW.cooldown)-30)f=24;
  else if(!k&&p.feast&&RICE.duration-p.feast<108)f=16+Math.floor((RICE.duration-p.feast)/12);
  else if(!k&&p.fish&&p.healPop)f=18+Math.floor((68-p.healPop)/10);
  const [sheet,x,y,w,h,ax,scale]=duoPoseData(p.role-FISH,f);
@@ -53,7 +53,7 @@ function duoMeter(p,pos,align){
    p.stamp?'审核中':p.power>=REVIEW.full?'可封禁':'违规 '+p.power;
   text(label,pos(460),127,20,p.power>=REVIEW.full?gold:'#ffad7f',4,align,1);
   if(p.reviewLock||p.stamp){
-   const ratio=p.stamp?1-p.stamp/REVIEW.wind:p.reviewLock/(REVIEW.duration+REVIEW.cooldown);
+   const ratio=p.stamp?1-p.stamp/REVIEW.wind:p.reviewLock/(p.tower?(players[1-p.i].chief?1320:960):REVIEW.duration+REVIEW.cooldown);
    rect(Math.min(pos(166),pos(445)),122,279,12,'#372a48');
    rect(Math.min(pos(166),pos(166+279*ratio)),123,279*ratio,10,p.stamp?'#ff6645':'#aa88da');
   }
@@ -61,8 +61,8 @@ function duoMeter(p,pos,align){
  }
  cut(pos(309)-146,115,292,26,4,ink);
  text('干饭  '+(Math.ceil(p.feast*step*10)/10).toFixed(1)+'s',pos(267),128,19,'#99ffcf',0,'center',1);
- for(let j=0;j<3;j++){
-  const x=pos(355+33*j),on=j<p.bowls;
+ for(let j=0;j<(p.signature?5:3);j++){
+  const x=pos(355+(p.signature?20:33)*j),on=j<p.bowls;
   rect(x-8,121,16,6,on?'#fffbe3':'#493e59');
   poly([x-12,126,x+12,126,x+7,136,x-7,136],on?'#69d7ff':'#483e59');
   rect(x-5,136,10,2,on?paper:'#483e59');
@@ -117,6 +117,6 @@ function stampBanner(p){
  text('A C C O U N T    S U S P E N D E D',0,-73,22,'#ffac8f',0,'center',1);
  text('永久封禁',0,-4,87,'#ff6855',6,'center',2);
  const who=players.every(q=>q.claude&&q.cast)?'双方':playerTag(1-p.i);
- text(who+'  账号已停用    /    有效期  2.0 秒',0,72,28,paper,0,'center',2);
+ text(who+'  账号已停用    /    有效期  '+(players[1-p.i].chief?'1.0':'2.0')+' 秒',0,72,28,paper,0,'center',2);
  ctx.restore();
 }

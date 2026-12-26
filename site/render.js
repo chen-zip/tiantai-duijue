@@ -181,6 +181,7 @@ function effect(e){
 }
 const nums=['01110110111101111011110111101101110','00100011000010000100001000010001110','11110000110001101110110001100011111','11110000110001101110000110001111110','00011001110101110011111110001100011','11111110001100011110000110001111110','01110110001100011110110111101101110','11111000110011001100011000110001100','01110110111101101110110111101101110','01110110111101101111000110001101110'];
 function timer(){
+ if(tower){text(tower.node.boss?'首领':tower.sudden?'决胜':String(Math.ceil(clock)),720,63,45,gold,6);text('第 '+tower.floor+' 层',720,126,23,paper,4);return}
  if(Q?.fight?.boss){text('首领',720,63,40,gold,6);text('阶段 '+Q.fight.phase,720,126,24,paper,4);return}
  if(training&&practice.time){
   text('训练',720,64,46,gold,9,'center',2);
@@ -219,7 +220,7 @@ function hud(p){
   rect(166+j*28,123,25,10,'#493451');
   if(n>0){rect(166+j*28,123,25*n,10,p.power>=powerCap(p)&&tick%1<.4?'#fffde1':p.claude?'#ff6947':gold);rect(166+j*28,123,25*n,3,'#fff2b4')}
  }
- for(let j=0;j<(relay?teamSize:2);j++){
+ for(let j=0;!tower&&j<(relay?teamSize:2);j++){
   let x=(relay?544:577)+j*33,y=51;
   poly([x-12,y,x,y-12,x+12,y,x,y+12],score[i]>j?gold:'#403452',7);
   poly([x-9,y,x,y-9,x+9,y,x,y+9],score[i]>j?gold:'#2e223e',2,score[i]>j?'#fff5a6':'#c4a4bc')
@@ -241,8 +242,8 @@ function hud(p){
  else if(p.rage)rageStatus(p);
  else if(p.ride)drawSpellTimer(p);
  if(p.claude||p.feast)duoMeter(p,pos,sideAlign);
- else if(p.form)formMeter(p,pos(310));
- else if(p.shield>0)shieldMeter(p,pos(310));
+ else if(p.form&&!tower)formMeter(p,pos(310));
+ else if(p.shield>0&&(!p.tower||p.bao&&p.shieldTicks))shieldMeter(p,pos(310));
  else if(p.specialSpent){
   cut(pos(310)-77,114,154,28,4,ink);
   text('本回合必杀已用',pos(310),127,19,'#e3d9ef',0,'center',1);
@@ -294,6 +295,7 @@ function controls(){
  }
 }
 function draw(){
+ if(phase==='tower'){drawTower();return}
  if(phase==='adventure'){drawCase();return}
  if(phase==='select'){drawSelect();return}
  if(phase==='result'&&report){drawReport();return}
@@ -503,7 +505,7 @@ function draw(){
   person(p);ctx.restore();
  }
  if(phase==='play'||demo)for(const p of players)drawDuoEffects(p);
- for(const p of players)if(p.bao&&p.shield>0)drawStarShield(p);
+ for(const p of players)if(p.bao&&p.shield>0&&(!p.tower||p.shieldTicks))drawStarShield(p);
  for(const p of players)if(p.cuffed){
   const cx=p.x,cy=ground-p.y-150;
   ctx.save();ctx.strokeStyle='#8fd6ff';ctx.lineWidth=4;
@@ -530,14 +532,15 @@ function draw(){
  players.forEach(hud);timer();
  if(relay)for(const i of [0,1])drawLineup(relay.teams[i],i,relay.teams[i].indexOf(picks[i]),false);
  if(phase==='home'&&!demo)vs();
- if(phase==='intro')text(counter>.64?(Q?caseNodes[Q.node]?.[0]||'复活赛':'ROUND '+round):'准备',720,401,83,paper,16,'center',4);
+ if(phase==='intro')text(counter>.64?(tower?'第 '+tower.floor+' 层':Q?caseNodes[Q.node]?.[0]||'复活赛':'ROUND '+round):'准备',720,401,83,paper,16,'center',4);
  if(phase==='play'&&counter>0&&!players.some(p=>p.cast||p.dash))text('开战!',720,396,84,gold,16,'center',4);
  if(phase==='ko'||phase==='result'){
   let result=phase==='result';
   text(result?(picks[0]===picks[1]?playerTag(win)+' ':'')+names[win]+' 获胜':win===-1?'平局':clock?'K.O.':'时间到',720,377,result?69:94,gold,14,'center',4);
-  if(result||counter<1.6)text(score[0]+'  -  '+score[1],720,464,62,paper,12,'center',3)
+  if(tower)text(win===0?'挑战成功':'挑战失败',720,470,44,win===0?qBlue:qPeach,6);
+  else if(result||counter<1.6)text(score[0]+'  -  '+score[1],720,464,62,paper,12,'center',3)
  }
- if(Q)drawCaseCombat();else if(training&&phase==='play')drawPractice();else controls();
+ if(tower)drawTowerHud();else if(Q)drawCaseCombat();else if(training&&phase==='play')drawPractice();else controls();
  const caster=players.find(p=>p.cast>0);
  if(caster?.claude)stampBanner(caster);
  if(caster?.bao)baoBanner(caster);

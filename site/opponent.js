@@ -15,7 +15,7 @@ function resetCpu(){
 function planOpponent(dt){
  if(players[1].ban||players[1].stamp){aiTap=[];aiKeys=[];return}
  if(training&&practice.mode!=='cpu'){planDrill(dt);return}
- const level=Q?.fight?.level??(training?practice.level:difficulty);
+ const level=tower?.node.level??Q?.fight?.level??(training?practice.level:difficulty);
  if(!level){botPlan(dt);return}
  planDuel(dt,level);
 }
@@ -95,19 +95,19 @@ function planDuel(dt,level){
  const threat=a&&!o.hit&&o.reach>0&&o.action!=='bolt'&&dist<o.reach+44&&
   (a.end-o.age)/rate>=ageDelay;
  const projectile=o.impact-ageDelay;
- const canUlt=!p.specialSpent&&!p.pending&&p.power>=powerCap(p)&&!buffed(p)&&!p.cuffed&&!p.broken;
+ const canUlt=!p.cd&&!p.specialSpent&&!p.pending&&p.power>=powerCap(p)&&!buffed(p)&&!p.cuffed&&!p.broken;
  if(p.broken||p.cuffed||p.pin||p.freeze||p.dash)return;
  const danger=(threat&&eta<.09)||projectile<.12||o.dash;
  const punish=Math.max(o.stun-ageDelay,exposure);
  // Wait for vulnerable targets for the charge and for close range for control.
  if(canUlt&&(!p.action||p.stun||p.block)&&!o.bear){
-  const aim=p.fish?p.hp<=120||clock<6&&p.hp<MAX_HP:
+  const aim=p.fish?p.hp<=(p.tower?p.cap*.6:120)||clock<6&&p.hp<MAX_HP:
     p.claude?dist<(punish>.18?420:335)&&!o.dash:
     p.rider?(o.y<95&&!o.guard&&(punish>.11||dist<305)):
     p.yaru?true:
     p.dragon||p.bao?(!o.dome&&(dist>310||punish>.22||p.stun)):
-    p.lu?(p.hp<=100||clock<10||p.stun):
-    p.qin?(clock<16||p.hp<82):
+    p.lu?(p.hp<=(p.tower?p.cap*.5:100)||clock<10||p.stun):
+    p.qin?(clock<16||p.hp<(p.tower?p.cap*.41:82)):
     p.harry?(danger||dist<420):
     p.pig||p.fan||dist<480;
   if(aim||!p.fish&&!p.claude&&(p.hp<=25||clock<4)){requestSpecial(p);return}
@@ -147,7 +147,7 @@ function planDuel(dt,level){
  const pressured=o.guard||brain.guards>.48;
  if(pressured&&o.guardTime>.09&&dist<kick+12){aiTap=[5];return}
  if(o.armor&&dist<kick&&p.guardHP>20){aiKeys=[3];return}
- const leading=clock<7&&p.hp>enemy.hp+12;
+ const leading=clock<7&&(p.tower?p.hp/p.cap>enemy.hp/enemy.cap+.06:p.hp>enemy.hp+12);
  if((leading||o.bear&&enemy.hp<=8)&&!punish&&dist<480&&p.x>170&&p.x<W-170){
   aiKeys=[1-forward];return
  }

@@ -7,20 +7,28 @@ const forms={
  human:{name:'人形态',title:'中庸之道',subtitle:'',color:'#75f5dd',tone:440}
 };
 function chooseForm(p,o){
+ if(p.tower){
+  const gap=p.hp/p.cap-o.hp/o.cap;
+  return p.choice||(gap>=.1?'light':gap<=-.1?'dark':'human');
+ }
  const diff=p.hp-o.hp;
  return diff>=YARU.gap?'light':diff<=-YARU.gap?'dark':'human';
 }
 function castForm(p,o){
  p.form=chooseForm(p,o);
- p.cast=YARU.cut;p.cry=0;p.revive=p.form==='dark';
+ p.cast=YARU.cut;p.cry=0;p.revive=p.form==='dark'&&!p.saved;p.choice=null;
  // 特写暂停战斗，斩杀只看发动这一刻；后续攻击不附带斩杀。
- if(p.form==='light'&&o.hp>0&&o.hp<YARU.threshold&&!o.bear)takeDamage(o,0,false,true);
+ if(p.tower&&p.form==='light'&&o.hp>0&&!o.bear){
+  if(o.chief)takeDamage(o,35);
+  else if(o.hp/o.cap<(o.elite?.06:.12))takeDamage(o,0,false,true);
+ }else if(!p.tower&&p.form==='light'&&o.hp>0&&o.hp<YARU.threshold&&!o.bear)takeDamage(o,0,false,true);
  const hz=forms[p.form].tone;
  tone(hz,hz*1.5,.33,.15,'triangle');
 }
 function beginYaru(p){
  // 调查队三好东变身时保留道具盾，并立即获得护盾。
- if(Q?.fight&&!p.i){
+ if(p.tower){if(p.form==='human')p.shield=Math.max(p.shield,Math.ceil(p.cap*.12))}
+ else if(Q?.fight&&!p.i){
   const bonus=p.form==='human'?YARU.shield:20;
   p.shield+=bonus;note(p,'变身护盾 +'+bonus,1);
  }else p.shield=0;
@@ -34,9 +42,9 @@ function stepForm(p){
  if(p.form!=='human'||p.hp<=0||--p.shieldClock>0)return;
  p.shieldClock=YARU.period;
  if(Q?.fight&&!p.i&&p.shield>=YARU.shield)return;
- p.shield=YARU.shield;
+ p.shield=p.tower?Math.max(p.shield,Math.ceil(p.cap*.08)):YARU.shield;
  sparks(p.x,ground-p.y-165,forms.human.color,15,'ring',p.face);
- note(p,'护盾 30',.65);
+ note(p,'护盾 '+p.shield,.65);
 }
 function carryForm(p,old){
  if(!p.yaru||!old.form)return;
@@ -76,7 +84,7 @@ function formBanner(p){
  const f=forms[p.form],t=p.cry;
  if(!p.cast)return;
  const dual=players.every(q=>q.yaru&&q.cast);
- const hint=p.form==='light'?'距离 +30   /   发动时斩杀低于 50 血的对手':
+ const hint=p.tower?({light:'距离 +40　伤害 +20%　首领免斩杀',dark:'伤害 ×2　承伤 ×1.25　每战只留命一次',human:'立即获得 12% 护盾　每 8 秒补至 8%'}[p.form]):p.form==='light'?'距离 +30   /   发动时斩杀低于 50 血的对手':
   p.form==='dark'?'伤害 ×3    承伤 ×1.5    首次致命保留 1 血':'每 8 秒补至 30 点护盾';
  ctx.save();
  ctx.globalAlpha=clamp(Math.min(t/.12,p.cast*step/.15),0,1);

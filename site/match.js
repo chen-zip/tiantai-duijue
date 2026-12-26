@@ -1,6 +1,7 @@
 'use strict';
 let demo=null,matchOver=false;
 function setup(home=false,next=false){
+ if(home&&tower)closeTower();
  if(home&&Q)closeCase();
  if(home||window.NETROLE)training=false;
  if(home||training)randomMatch=false;
@@ -10,6 +11,7 @@ function setup(home=false,next=false){
  demo=null;remotePause=false;remoteVoice=null;
  stopVoice();stopBgm();stopUlt();stopHarryBgm();zhuSeq=null;names=picks.map(n=>roster[n].name);if(!next){round=1;score=[0,0]}
  players=[fighter(0),fighter(1)];clock=60;phase=home?'home':'intro';counter=1.65;paused=false;win=-1;
+ if(tower)installTower();
  if(Q?.fight)installCaseFighters();
  if(next)restoreSurvivor();
  if(home)for(const p of players)if(p.lu)p.x=p.i?1066:374;
@@ -20,7 +22,7 @@ function setup(home=false,next=false){
 }
 // 同一网络包或命中停顿里可能收到多次点按，拳脚按顺序缓冲。
 function pressKey(code){
- if(Q&&!fightKeys(0).includes(code))return;
+ if((Q||tower)&&!fightKeys(0).includes(code))return;
  const p=players.find(q=>fightKeys(q.i)[4]===code||fightKeys(q.i)[5]===code);
  if(!p){pressed.add(code);return}
  if(p.inputs.length<3&&!p.cuffed&&!p.broken&&!p.dash&&!p.pin&&!players.some(q=>q.cast))
@@ -38,9 +40,9 @@ function botPlan(dt){
  aiTap=[];aiTime-=dt;if(aiTime>0)return;
  aiTime=.105+Math.random()*.135;aiKeys=[];
  const [o,p]=players,dist=Math.abs(o.x-p.x),forward=p.face===1?1:0,r=Math.random();
- const use=p.fish?p.hp<=120||clock<6&&p.hp<MAX_HP:p.claude?dist<350&&!o.dash:
+ const use=p.fish?p.hp<=(p.tower?p.cap*.6:120)||clock<6&&p.hp<MAX_HP:p.claude?dist<350&&!o.dash:
   p.stun||p.block||(p.dragon?dist>265:dist<500);
- if(!p.specialSpent&&p.power>=powerCap(p)&&!buffed(p)&&use&&r<.68){requestSpecial(p);return}
+ if(!p.specialSpent&&!p.cd&&p.power>=powerCap(p)&&!buffed(p)&&use&&r<.68){requestSpecial(p);return}
  if(shots.some(s=>s.i===0&&Math.abs(s.x-p.x)<430)){if(r<.6)aiTap=[2];else aiKeys=[3];return}
  if(o.action&&dist<285&&r<.38){aiKeys=[3];return}
  if(p.ride&&dist>260&&r<.52){aiTap=[4];return}
@@ -59,8 +61,9 @@ function update(dt){
   return;
  }
  tick+=dt;
+ if(tower&&players[0].choosing)return;
  if(phase==='adventure'){if(caseAuto&&!remoteCase()&&Q.page==='talk'&&tick>=caseNext)caseCommand(0);return}
- if(phase==='select')return;
+ if(phase==='select'||phase==='tower')return;
  if(typeof NETROLE!=='undefined'&&(NETROLE==='guest'||NETROLE==='viewer')&&NETC&&NETC.open){
   if(NETLAST&&players&&players.length===2&&phase!=='home'&&phase!=='select')netApply(NETLAST,dt);
   if(remotePause){
@@ -73,6 +76,7 @@ function update(dt){
   if(phase==='play'&&pressed.delete(fightKeys(p.i)[6])&&(!bot||!p.i))requestSpecial(p);
   if(p.cry>=0&&(p.cry+=dt)>=((p.yaru||p.harry||p.qin||p.pig)?1.9:shoutLength))p.cry=-1;
  }
+ if(tower&&players[0].choosing)return;
  const casts=players.filter(p=>p.cast>0);
  if(casts.length){
   pressed.clear();
@@ -114,11 +118,13 @@ function update(dt){
    }
   }
   if(counter<=0){
+   if(tower){towerResult();return}
    if(Q){caseResult();return}
    if(matchOver){phase='result';sound('win');if(players[win]?.lu)say('win')}
    else{round++;setup(false,true)}
   }return
  }
+ if(tower){towerTick(dt);if(players.some(p=>!p.hp)){checkDuelEnd();return}}
  if(Q){
   caseTick(dt);
   if(players.some(p=>!p.hp)){checkDuelEnd();return}
@@ -144,13 +150,14 @@ function update(dt){
  for(const p of players)statusStep(p);
  duoStep();
  if(training)practiceStep(dt);
- if(!Q?.fight?.boss&&(!training||!practice.time))clock=Math.max(0,clock-dt);
+ if(!tower?.node.boss&&!tower?.sudden&&!Q?.fight?.boss&&(!training||!practice.time))clock=Math.max(0,clock-dt);
  checkDuelEnd();
 }
 function checkDuelEnd(){
  const [a,b]=players;
  trackComeback();
- if(!a.hp||!b.hp||!clock){
+ if(!a.hp||!b.hp||!clock||tower?.sudden){
+  if(tower){towerSettle();return}
   if(Q){caseSettle();return}
   win=a.hp===b.hp?-1:a.hp>b.hp?0:1;
   const duelWinner=win;

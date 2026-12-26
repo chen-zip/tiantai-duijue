@@ -123,7 +123,7 @@ function rageStatus(p){
  const x=p.i?W-502:45,y=155;
  cut(x-4,y-4,465,60,7,ink);
  cut(x,y,457,52,5,grad(y,52,'#7d261e','#321428'));
- rect(x+4,y+45,Math.ceil(449*p.rage/RAGE.duration),4,'#ffa021');
+ rect(x+4,y+45,Math.ceil(449*p.rage/(p.tower?(p.signature?1320:840):RAGE.duration)),4,'#ffa021');
  poly([x+22,y+37,x+11,y+26,x+18,y+13,x+20,y+20,x+27,y+4,x+37,y+25,x+32,y+35],'#ff6d16');
  poly([x+18,y+31,x+23,y+23,x+25,y+28,x+30,y+19,x+32,y+32,x+26,y+38],'#ffe654');
  text('狂暴',x+47,y+21,25,gold,2,'left',1);
@@ -212,7 +212,7 @@ function drawLu(p){
 function luStatus(p){
  const x=p.i?W-453:48,y=156;
  cut(x-4,y-4,413,57,7,ink);cut(x,y,405,49,5,'#39213b');
- rect(x+5,y+43,Math.ceil(395*p.bear/LU.duration),4,'#ffc32a');
+ rect(x+5,y+43,Math.ceil(395*p.bear/(p.tower?600:LU.duration)),4,'#ffc32a');
  rect(x+17,y+17,23,17,gold);rect(x+21,y+8,15,11,gold);
  rect(x+25,y+12,7,5,ink);rect(x+27,y+22,4,8,ink);
  text('最低 1 血',x+52,y+20,22,'#ffe078',2,'left',1);
@@ -222,7 +222,7 @@ function luStatus(p){
 function domeStatus(p){
  const x=p.i?W-453:48,y=156;
  cut(x-4,y-4,413,57,7,ink);cut(x,y,405,49,5,'#123a33');
- rect(x+5,y+43,Math.ceil(395*Math.max(0,p.dome)/DOME.duration),4,'#7bffcd');
+ rect(x+5,y+43,Math.ceil(395*Math.max(0,p.dome)/(p.tower?720:DOME.duration)),4,'#7bffcd');
  rect(x+15,y+17,29,17,'#7bffcd');rect(x+19,y+9,21,29,'#7bffcd');
  rect(x+24,y+16,11,15,'#123a33');rect(x+21,y+12,5,4,'#eafff6');
  text('攻速+20%',x+52,y+20,22,'#c8ffe8',2,'left',1);
@@ -256,7 +256,7 @@ function drawLuBanner(p){
  ctx.scale(pop,pop);
  text('拜糗拜糗',0,-12,119,grad(-78,130,'#fffef2','#ffe64b','#ff7215'),18,'center',5);
  cut(-236,78,472,60,9,'#170e26');
- text('6 秒内最低 1 血   攻速 +30%',0,106,29,'#ffdb68',2,'center',1);
+ text((p.tower?'5':'6')+' 秒内最低 1 血   攻速 +30%',0,106,29,'#ffdb68',2,'center',1);
  ctx.restore();ctx.restore();
 }
 
@@ -370,7 +370,7 @@ function drawSpellTimer(p){
  text((p.i?'1':'J')+' 魔法弹',92,176,23,paper,2,'left',1);
  text((p.i?'2':'K')+' 扫帚摆尾',208,176,23,paper,2,'left',1);
  text(seconds+' 秒',450,176,24,col,2,'right',1);
- rect(51,199,Math.ceil(414*p.ride/FAN.duration),5,col);
+ rect(51,199,Math.ceil(414*p.ride/(p.tower?960:FAN.duration)),5,col);
  ctx.restore();
 }
 function drawBolt(s){
@@ -421,7 +421,7 @@ function drawSpellBanner(p){
  text('啃大瓜',0,-12,139,grad(-90,156,'#fffdeb','#b4ffd4','#15efa0'),18,'center',5);
  star(-235,-45,16,gold);star(235,23,13,gold);
  cut(-216,83,432,60,9,'#051423');
- text('魔法扫帚   10 秒',0,111,32,'#ffe775',2,'center',1);
+ text(p.tower?'魔法扫帚   8 秒':'魔法扫帚   10 秒',0,111,32,'#ffe775',2,'center',1);
  ctx.restore();
 }
 
@@ -474,7 +474,7 @@ function motorCut(p){
  text(who+'   小4k    /    雅迪冠能',0,-106,37,'#8dfcff',7,'center',1);
  text('冠能冲撞',0,-6,116,grad(-62,125,'#fffff1','#ffe052','#ff8d06'),13,'center',4);
  cut(-228,79,456,62,8,'#ffcf32');
- text('78 伤害    /    冲刺免控',0,110,32,ink,0,'center',1);
+ text((p.tower?'100':'78')+' 伤害    /    冲刺免控',0,110,32,ink,0,'center',1);
  ctx.restore()
 }
 function sewStatus(p){
@@ -483,7 +483,7 @@ function sewStatus(p){
  rect(x+5,y+43,Math.ceil(395*clamp(p.sew.chg/SEW.need,0,1)),4,'#ffd75a');
  rect(x+15,y+17,29,17,'#ffd75a');rect(x+21,y+9,17,29,'#ffd75a');rect(x+25,y+15,9,17,'#3d2f10');
  text('缝纫机 '+Math.floor(p.sew.chg)+'/'+SEW.need,x+52,y+20,21,'#ffe078',2,'left',1);
- text('出拳充能 +7',x+250,y+20,19,paper,2,'left');
+ text(p.tower?'剩余 '+Math.ceil(p.sewTime)+' 秒':'出拳充能 +7',x+250,y+20,19,paper,2,'left');
 }
 function rocketStatus(p){
  const x=p.i?W-453:48,y=156,r=p.rocket;

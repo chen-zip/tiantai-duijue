@@ -130,6 +130,9 @@ main.finished #mode{left:64%;top:81%;width:16%;height:6%}
 #caseEntry{left:26.5%;top:65.7%;width:26%;height:7.2%;background:linear-gradient(120deg,#601e3b,#291833);border:.2cqw solid #ffc773;box-shadow:0 .28cqw #160920;gap:.64cqw;font-size:1.75cqw;font-weight:bold;color:#ffeaaf}
 #caseEntry span{font-size:1.33cqw;color:white;font-weight:400}
 #caseEntry kbd{font-size:1.15cqw;border:.11cqw solid;padding:.12cqw .35cqw}
+#towerEntry{left:73.5%;top:65.7%;width:19%;height:7.2%;background:linear-gradient(120deg,#482065,#291739);border-color:#dda2ff;color:#ffdcff;font-weight:bold}
+body:has(main.tower) :is(#netbtn,#netpanel),main.tower :is(#reset,#repick,.matchRule),.towerRule{display:none!important}
+main.tower .towerRule{display:inline!important}
 #caseEntry:hover{filter:brightness(1.25)}
 main.adventure nav,main.adventure>button,main.inCase #repick,main.inCase #reset{display:none!important}
 body:has(main.adventure) #netbtn{bottom:max(6px,calc((100dvh - min(56.25vw,100dvh))/2 + 5px));font-size:min(1.16vw,2.06dvh);padding:.56em .8em}
@@ -167,6 +170,7 @@ main.inCase .caseRule{display:inline}
  <footer><span>← → 切换栏目　　↑ ↓ 翻页</span><button id="guidePrev">上一页</button><b id="guideCount"></b><button id="guideNext">下一页</button></footer>
 </dialog>
 <button id="arena" hidden title="切换对战和训练场地（X）"><kbd>X</kbd><span>天中校门</span> ⇄</button>
+<button id="towerEntry" class="sideAction" hidden><kbd>E</kbd> 无尽模式</button>
 <button id="caseEntry" hidden><kbd>G</kbd> 剧情模式 <span>消失的学费</span></button>
 <button id="start"><i></i><b>开始对战</b><span>ENTER</span></button>
 <button id="mode" title="切换对手（C 键）">双人对战</button>
@@ -196,7 +200,7 @@ main.inCase .caseRule{display:inline}
 <table><tr><th>角色</th><th>移动</th><th>跳跃</th><th>防御</th><th>拳</th><th>腿</th><th>必杀</th></tr>
 <tr><td id="leftName">鹿鸽</td><td>A D</td><td>W</td><td>S</td><td>J</td><td>K</td><td>L</td></tr>
 <tr><td id="rightName">奶龙</td><td>← →</td><td>↑</td><td>↓</td><td>1</td><td>2</td><td>3</td></tr></table>
-<p><span class="caseRule">U 援助　I 挂坠盒　O 吃背包首件　Y 扔鸡排　B 换人　H 交接</span><span class="relayRule"><em>车轮战</em>　60 秒一轮，胜者保留体力与能量。平局双方换人。</span><span class="matchRule"><em>先胜两局</em>　每人 200 体力，每局 60 秒，超时体力多者胜。</span>
+<p><span class="towerRule">无尽模式　满能量可重复放大。超时比较体力比例，首领不限时。回首页保留本层开战前进度。</span><span class="caseRule">U 援助　I 挂坠盒　O 吃背包首件　Y 扔鸡排　B 换人　H 交接</span><span class="relayRule"><em>车轮战</em>　60 秒一轮，胜者保留体力与能量。平局双方换人。</span><span class="matchRule"><em>先胜两局</em>　每人 200 体力，每局 60 秒，超时体力多者胜。</span>
 <span class="trainingRule"><em>训练</em>　按 T 配置陪练、生命和能量，按 R 重置站位。</span><br>
 <em>连招</em>　命中后按 JJJ 重拳收尾，JK 快踢，JJK 挑飞。<br>
 <em>追击</em>　挑飞后按 W 再按 K。2P 用 112 → ↑ → 2。<br>
@@ -260,6 +264,9 @@ main.inCase .caseRule{display:inline}
 <script src="case-combat.js"></script>
 <script src="case-view.js"></script>
 <script src="guide.js"></script>
+<script src="tower.js"></script>
+<script src="tower-combat.js"></script>
+<script src="tower-view.js"></script>
 <script src="main.js"></script>
 <script src="net.js"></script>
 </body>
