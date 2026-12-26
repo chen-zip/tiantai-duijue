@@ -20,12 +20,17 @@ function emitPulse(p){
  shots.push({x:p.x+123*p.face,y:ground-[0,173,197,155][pulse],i:p.i,d:p.face,pulse});
  p.dx=-p.face*(pulse===3?210:55);
  sound('pulse'+pulse);
- if(pulse===3)startStarShield(p)
+ if(pulse===3){
+  if(p.signature)for(const offset of [20,90])shots.push({x:p.x-offset*p.face,y:ground-180,i:p.i,d:p.face,pulse:1});
+  startStarShield(p)
+ }
 }
 // 末发离手时启动，护盾耗尽不提前结束霸体。计时单位为 120 Hz 战斗帧。
 const STAR_SHIELD={hp:24,duration:Math.round(5/step),armor:Math.round(1.2/step)};
 function startStarShield(p){
- p.shield=STAR_SHIELD.hp;p.shieldTicks=STAR_SHIELD.duration;
+ if(!p.tower||p.shield<STAR_SHIELD.hp){
+  p.shield=STAR_SHIELD.hp;p.shieldTicks=STAR_SHIELD.duration;
+ }
  p.armor=Math.max(p.armor,STAR_SHIELD.armor);
  sparks(p.x,ground-p.y-155,'#bc96ff',18,'ring',p.face);
  sound('starShield')

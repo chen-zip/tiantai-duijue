@@ -3,7 +3,7 @@ const LU={duration:Math.round(6/step),speed:1.30,cut:Math.round(1.325/step)};
 function beginBear(p){
  // 狂暴伤害带小数，变身前可能仅剩不足 1 点体力。
  if(p.hp>0&&p.hp<1)p.hp=1;
- p.bear=LU.duration;
+ p.bear=p.tower?600:LU.duration;
  shake=11;dust(p);sparks(p.x,ground-160,'#ffa12b',27,'ring',p.face);
  sound('boom');tone(126,45,.54,.22,'sawtooth');
 }
@@ -35,7 +35,8 @@ function sewCharge(p){
   p.sew.chg-=SEW.need;
   const o=players[1-p.i];
   if(o.dash){note(o,'免控',.35);return}
-  o.pin=SEW.pin;o.slow=SEW.slow;o.action=null;o.buffer='';o.speed=0;o.dx=0;
+  if(p.tower&&++p.pins>2)return;
+  o.pin=p.tower?3:SEW.pin;o.slow=SEW.slow;o.action=null;o.buffer='';o.speed=0;o.dx=0;
   o.dot=0;
   note(o,'天中校服！',1.4);
   sparks(o.x,ground-150,'#5aa8ff',30,'ring',o.face);
@@ -73,7 +74,7 @@ function spellSound(){
   tone(hz,hz,.28,.13,'triangle',.04+.08*i);
 }
 function beginRide(p){
- p.ride=FAN.duration;
+ p.ride=p.tower?960:FAN.duration;
  shake=7;dust(p);
  sparks(p.x,ground-156,FAN.mint,24,'ring',p.face);
  tone(380,1318,.38,.2,'triangle');sound('swish');
@@ -134,6 +135,7 @@ function resolveProjectiles(events){
 }
 
 function requestSpecial(p){
+ if(p.tower&&(p.cd>0||p.pin||p.rocket||p.arr||p.sew)){if(!p.i)note(p,'冷却中');return}
  if(p.broken>0||p.ban||p.stamp||p.reviewLock)return;
  if(p.fish&&p.hp>=caseMax(p)&&!training){note(p,'已经吃撑了');return}
  if(training&&practice.repeatSpecial&&(p.rocket||p.arr))return;
@@ -142,6 +144,7 @@ function requestSpecial(p){
  if(p.specialSpent){note(p,'本回合必杀已用');sound('low');return}
  if(buffed(p)){note(p,'技能生效中');return}
  if(p.power<powerCap(p)){note(p,'能量不足');sound('low');return}
+ if(p.tower&&p.signature&&p.yaru&&!p.i&&!p.choice){p.choosing=true;clearKeys();return}
  p.pending=true;
  if(p.y>0||p.vy>0)note(p,'落地释放');
 }
@@ -153,6 +156,7 @@ function startSpecial(p){
   if(report)report[p.i].specials++;
   p.specialSpent=!p.dragon&&!p.claude&&!(training&&practice.repeatSpecial);
   p.power=training&&practice.energy?powerCap(p):0;p.armor=ARMOR_TICKS;
+  if(p.tower)towerCast(p);
   endChain(o);
  }
  p.pending=false;p.guard=p.hit=p.confirm=false;p.route='';p.riposte=0;p.inputs.length=0;
@@ -207,12 +211,13 @@ function motorContact(p,o,events){
 function motorFinish(p){
  const dm=p.dash;
  if(Math.abs(p.x-dm.end)>2&&dm.t<1.35)return;
+ if(p.signature&&!dm.returning){p.face=-dm.d;mount(p);p.dash.returning=true;return}
  p.dash=null;p.land=.075;dust(p);
  tone(850,145,.22,.16,'triangle');
  p.face=sign(players[1-p.i].x-p.x)||p.face
 }
 function beginDome(p){
- p.dome=DOME.duration;
+ p.dome=p.tower?720:DOME.duration;
  shake=9;dust(p);
  sparks(p.x,ground-170,'#ffe9a8',30,'ring',p.face);
  sparks(p.x,ground-170,'#b8ffd9',20,'ring',p.face);
@@ -238,10 +243,11 @@ function rocketStep(p,dt){
  const r=p.rocket;if(!r)return;
  r.t+=dt;
  if(!r.dead&&r.n<QIN.count&&r.t>(r.n+1)*QIN.shotEvery+.5){fireQinRocket(p);r.n++}
- if(!r.dead&&r.n>=QIN.count&&!r.big&&r.t>(QIN.count+1)*QIN.shotEvery+.8){fireBigMissile(p);r.big=true}
+ if(!r.dead&&r.n>=QIN.count&&!r.big&&r.t>(QIN.count+1)*QIN.shotEvery+.8){fireBigMissile(p);if(p.signature)fireBigMissile(p);r.big=true}
  if(r.t>=QIN.life)endQin(p);
 }
 function endQin(p){
+ if(p.tower){p.rocket=null;if(!p.signature){p.cuffed=true;p.detain=3;p.action=null;note(p,'拘留 3 秒',1)}return}
  if(p.arr)return;
  const dir=p.x<W/2?1:-1;
  p.arr={t:0,fromX:p.x,carX:clamp(p.x+dir*330,300,W-300),carFrom:clamp(p.x+dir*330,300,W-300)+dir*(W+320)};
@@ -292,7 +298,7 @@ function castStep(p){
  if(--p.cast)return;
  if(p.claude)return;
  if(p.wang){
-  p.cry=shoutCue;p.rage=RAGE.duration;
+  p.cry=shoutCue;p.rage=p.tower?(p.signature?1320:840):RAGE.duration;
   shake=10;dust(p);sparks(p.x,ground-160,'#ff7315',32,'ring',p.face);
   sound('boom');tone(1120,65,.55,.40,'noise');
  }else if(p.lu)beginBear(p);
@@ -317,7 +323,10 @@ function statusStep(p){
  if(p.pig&&!p.boss&&phase==='play'&&p.drainT>0&&--p.drainT===0){
   const o=players[1-p.i],ok=[1,3,4,5,6,7].indexOf(o.role)>=0;
   p.drainT=Math.round(10/step);
-  if(ok&&o.hp>0){
+  if(p.tower&&o.hp>0&&p.hp>0){
+   const n=takeDamage(o,Math.min(40,o.cap*.03));
+   if(n)towerHeal(p,Math.min(30,p.cap*.04));
+  }else if(!p.tower&&ok&&o.hp>0){
    const drain=takeDamage(o,20);
    const _heal=Math.round(p.hp*.2);
    recordHeal(p,Math.min(MAX_HP-p.hp,_heal));
@@ -329,7 +338,7 @@ function statusStep(p){
    sound('boom');
   }
  }
- if(p.dome>0&&--p.dome===0){sparks(p.x,ground-150,'#b8ffd9',16,'ring',p.face);tone(392,196,.4,.12,'sine')}
+ if(p.dome>0&&--p.dome===0){if(p.signature)towerPower(p,35);sparks(p.x,ground-150,'#b8ffd9',16,'ring',p.face);tone(392,196,.4,.12,'sine')}
  if(p.ride>0&&--p.ride===0)endSpell(p);
  if(p.rage>0&&--p.rage===0){
   sparks(p.x,ground-p.y-147,'#ff9939',13,'ring',p.face);

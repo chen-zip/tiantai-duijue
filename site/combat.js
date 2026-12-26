@@ -11,7 +11,7 @@ function guardStep(p,dt){
 }
 function takeDamage(p,amount,guarded=false,execute=false){
  const attacker=players[1-p.i];
- const scaled=Q?.fight?caseScale(p,amount,(attacker.form==='dark'?3:1)*(p.form==='dark'?1.5:1)):amount*(attacker.form==='dark'?3:1)*(p.form==='dark'?1.5:1);
+ const scaled=p.tower?towerDamage(p,amount):Q?.fight?caseScale(p,amount,(attacker.form==='dark'?3:1)*(p.form==='dark'?1.5:1)):amount*(attacker.form==='dark'?3:1)*(p.form==='dark'?1.5:1);
  const remaining=absorbShield(p,scaled);
  const infinite=training&&practice.life;
  const slay=execute&&!p.bear&&p.hp>0&&attacker.form==='light';
@@ -21,13 +21,14 @@ function takeDamage(p,amount,guarded=false,execute=false){
  const damage=infinite&&!p.bear?incoming:Math.min(incoming,Math.max(0,p.hp-floor));
  p.hp=save?1:Math.max(infinite?1:0,p.hp-damage);
  if(save){
-  p.revive=false;
+  p.revive=false;if(p.tower)p.saved=true;
   sparks(p.x,ground-p.y-150,forms.dark.color,24,'ring',p.face);
   note(p,'瓦碎 · 留命',.85);
  }else if(slay&&!infinite){
   sparks(p.x,ground-p.y-150,forms.light.color,30,'ring',attacker.face);
   note(attacker,'斩杀',.65);
  }else if(incoming>damage&&p.bear>0)note(p,'保留 1 血',.4);
+ if(p.tower&&damage)towerHit(p,damage);
  if(Q?.fight)caseHit(p,damage);
  if(report)report[1-p.i].damage+=damage;
  if(training)practiceDamage(p,damage,guarded);
@@ -45,7 +46,7 @@ function fighter(i){
 }
 function note(p,s,t=.5){p.note=s;p.noteT=t}
 function changePower(p,by){
- if(p.specialSpent||p.claude)return;
+ if(p.specialSpent||p.claude||p.tower)return;
  if(Q&&!p.i)by*=1+(hasRelic(2)?.1:0)+(hasBoost(5)?.25:0)+(Q.tutor?.15:0);
  if(p.power<100&&p.power+by>=100){sound('full');note(p,'能量已满',.7)}
  p.power=clamp(p.power+by,0,100);
@@ -67,7 +68,7 @@ function advance(p,o,dt){
   p.age+=dt*(p.bear>0?LU.speed:1)*(p.slow>0?.7:1)*(p.dome>0?DOME.speed:1);
   if(p.age>=moveFor(p).total){p.action=null;p.age=0}
  }
- const locked=p.ban||p.stamp;
+ const locked=p.ban||p.stamp||p.tower&&(p.cuffed||p.pin);
  if((tap(4)||tap(5))&&!p.cuffed&&!p.broken&&!locked){
   p.buffer=tap(5)?'kick':'punch';p.life=.18;
  }else if(!p.buffer&&p.inputs.length){
@@ -114,6 +115,7 @@ function advance(p,o,dt){
   sound('wave')
  }
  let target=direction*(p.y>0?445:410);
+ if(p.tower)target*=p.mobility;
  if(Q&&!p.i)target*=1+(hasBoost(9)?.1:0)+(Q.fight.drink?.15:0);
  if(locked||p.guard||p.stun||p.broken||p.freeze>0||(p.action&&p.y===0))target=0;
  p.speed+=(target-p.speed)*Math.min(1,dt*(p.y?7:24));
@@ -129,9 +131,9 @@ function advance(p,o,dt){
 function strike(p,o,m,d,shotY){
  const normal=isNormal(m),route=normal?p.route:'';
  if(normal&&o.protect>0)return;
- const a=moveFor(p,m),pulse=m==='pulse'||m==='pulseEnd',heavy=m==='wave'||m==='pulseEnd',bolt=m==='bolt'||m==='pulse',guard=o.guard&&o.face===-d,perfect=guard&&o.guardTime<GUARD.perfectWindow&&!o.block;
+ const a=moveFor(p,m),pulse=m==='pulse'||m==='pulseEnd',heavy=m==='wave'||m==='pulseEnd',bolt=m==='bolt'||m==='pulse',guard=o.guard&&o.face===-d,perfect=guard&&o.guardTime<GUARD.perfectWindow+(o.parryBonus||0)&&!o.block;
  const pigMelee=p.pig&&!p.boss&&m!=='bar'&&m!=='ram'&&m!=='rocket'&&m!=='missile';
- const raw=pigMelee?(p.sew?0:3):a.damage;
+ const raw=p.tower?towerRaw(p,o,m,a.damage):pigMelee?(p.sew?0:3):a.damage;
  const fire=p.rage>0&&!heavy&&!bolt;
  const full=raw*(fire?RAGE.damage:1);
  // 普通格挡统一把伤害降到原来的一半；完美格挡仍然零伤害。
@@ -157,7 +159,7 @@ function strike(p,o,m,d,shotY){
    }
   }else{
    o.guardDelay=GUARD.recoveryDelay;
-   o.guardHP=Math.max(0,o.guardHP-(GUARD.cost[m]??12));
+   o.guardHP=Math.max(0,o.guardHP-(GUARD.cost[m]??12)*(p.smash||1));
    if(!o.guardHP){
     endChain(o);kind='break';
     o.guard=false;o.guardTime=o.block=o.life=o.riposte=0;
@@ -176,7 +178,7 @@ function strike(p,o,m,d,shotY){
   p.combo++;p.link=.78;p.comboDamage+=damage;
   if(heavy)o.vy=380;
   if(normal){
-   p.confirm=true;p.normalHits++;p.normalDamage+=damage;
+   p.confirm=true;p.normalHits++;p.normalDamage+=p.tower?damage/p.attack:damage;
    if(o.launched||p.normalDamage>=45){
     // 追空仅限一次，普攻保护不拦截必杀或被动伤害。
     o.launched=false;o.protect=.36;o.stun=.105;o.dx=d*1120;o.vy=180;
@@ -193,6 +195,7 @@ function strike(p,o,m,d,shotY){
   changePower(o,damage*.97);
  }
  if(!heavy&&!pulse)changePower(p,guard?6:14);
+ if(p.tower)towerStrike(p,o,m,guard,perfect,damage,kind);
  recordStrike(p,o,m,guard,perfect,damage);
  duoHit(p,o,m,guard,perfect,damage);
  if(Q?.tier===2&&Q.fight&&Q.node!=='revive')expertStrike(p,o,m,guard,perfect,damage);

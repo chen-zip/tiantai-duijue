@@ -28,16 +28,17 @@ function riceHeal(p,amount){
  duoSound(true);
 }
 function startFeast(p){
- p.feast=RICE.duration;p.bowls=RICE.portions;p.mealDelay=0;
- riceHeal(p,RICE.initial);
+ p.feast=RICE.duration;p.bowls=p.signature?5:RICE.portions;p.mealDelay=0;
+ if(p.tower)towerHeal(p,p.cap*.1);else riceHeal(p,RICE.initial);
 }
 function eatRice(p){
  if(!p.feast||!p.bowls||p.mealDelay||p.hp<=0||p.hp>=caseMax(p))return;
- p.bowls--;p.mealDelay=RICE.interval;
- riceHeal(p,RICE.heal);
+ p.bowls--;p.mealDelay=p.tower?180:RICE.interval;
+ if(p.tower)towerHeal(p,p.cap*.04);else riceHeal(p,RICE.heal);
  if(!p.bowls)p.feast=0;
 }
 function addViolation(p,amount){
+ if(p.tower){if(p.specialSpent)return;amount=Math.round(amount*p.charge)}
  if(!p.claude||p.reviewLock||p.stamp||p.ban||p.power>=REVIEW.full)return;
  const gain=Math.min(REVIEW.full-p.power,Q&&p.i?Math.ceil(amount*1.2):amount);
  p.power+=gain;
@@ -79,7 +80,8 @@ function issueBan(p,o){
  if(report)report[p.i].bans++;
  p.cast=REVIEW.cut;
  p.reviewLock=REVIEW.duration+REVIEW.cooldown;
- o.ban=REVIEW.duration;o.pending=false;
+ o.ban=o.chief?120:REVIEW.duration;o.pending=false;
+ if(p.tower)p.reviewLock=o.ban+(o.chief?1200:720);
  o.action=o.review=null;o.buffer='';o.guard=false;
  o.block=o.guardTime=o.speed=o.dx=o.life=o.riposte=o.noteT=0;endChain(o);o.inputs.length=0;
  shake=13;sparks(o.x,ground-o.y-150,'#ff6855',24,'ring',p.face);
@@ -94,7 +96,7 @@ function duoStep(){
   if(p.feast&&!--p.feast)p.bowls=0;
   if(p.review&&(p.review.left-=step)<=0)p.review=null;
   if(p.reviewLock)p.reviewLock--;
-  if(p.ban&&!--p.ban)note(p,'申诉通过',.52);
+  if(p.ban&&!--p.ban){if(players[1-p.i].signature)p.slow=2;note(p,'申诉通过',.52)}
   if(p.stamp&&!--p.stamp){
    const o=players[1-p.i];
    if(!o.dash&&Math.abs(p.x-o.x)<=REVIEW.radius&&p.hp&&o.hp)hits.push(p);

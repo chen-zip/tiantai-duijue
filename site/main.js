@@ -51,7 +51,9 @@ function previewStep(){
 function sync(){
  const home=phase==='home',end=phase==='result',sel=phase==='select';
  syncPractice();
- document.querySelector('main').classList.toggle('adventure',phase==='adventure');
+ document.querySelector('main').classList.toggle('tower',!!tower);
+ $('towerEntry').hidden=!home||paused||!!demo||!!window.NETROLE;
+ document.querySelector('main').classList.toggle('adventure',phase==='adventure'||phase==='tower');
  document.querySelector('main').classList.toggle('inCase',!!Q);
  $('caseEntry').hidden=!home||paused||!!demo||remoteCase();
  $('arena').hidden=$('caseEntry').hidden;
@@ -117,6 +119,7 @@ function mode(){
  else if(phase==='home'||phase==='select'){bot=!bot;ready.fill(false);sound('ui');sync()}
 }
 initCaseUI();
+initTower();
 $('arena').onclick=switchArena;
 initModes();
 initPractice();
@@ -142,6 +145,15 @@ window.addEventListener('keydown',e=>{
  if(viewing()&&!['KeyM','KeyV','KeyZ'].includes(e.code))return;
  if(!loaded||e.altKey||e.ctrlKey||e.metaKey)return;
  let k=aliases[e.code]||e.code;
+ if(k==='KeyE'&&phase==='home'){if(!e.repeat)openTower();return}
+ if(phase==='tower'&&!['KeyM','KeyV'].includes(k)){e.preventDefault();if(!e.repeat)towerKey(k);return}
+ if(tower&&k==='KeyQ')return;
+ if(tower&&!paused&&players[0].choosing){
+  if(e.repeat)return;
+  const p=players[0],form={KeyJ:'light',KeyK:'dark',KeyL:'human'}[k];
+  if(form||k==='Escape'){p.choosing=false;p.choice=form;clearKeys();if(form)requestSpecial(p)}
+  return;
+ }
  if(k==='KeyZ'){e.preventDefault();if(!e.repeat)toggleShake();return}
  if(k==='KeyX'&&phase==='home'){if(!e.repeat)switchArena();return}
  if(k==='KeyG'&&phase==='home'&&!remoteCase()){if(!e.repeat)openCase();return}
