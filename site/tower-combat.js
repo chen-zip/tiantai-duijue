@@ -107,7 +107,12 @@ function towerTick(dt){
   if(p.volley&&(p.shotDelay-=dt)<=0){
    p.volley--;p.shotDelay=.38;
    const d=sign(players[1-p.i].x-p.x)||p.face;
-   shots.push({i:p.i,d,x:p.x+d*90,y:ground-145,bolt:true});
+   const shot={i:p.i,d,x:p.x+d*90,y:ground-145,bolt:true};
+   if(p.pig){
+    shot.carton=p.nextCarton??0;
+    p.nextCarton=(shot.carton+1)%4;
+   }
+   shots.push(shot);
   }
  }
  if(tower.node.boss)towerBoss(dt);

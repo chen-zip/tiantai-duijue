@@ -344,17 +344,16 @@ function drawSponsorTeam(s,t){
  rect(x-w,y-340,w*2,340,grad(y-340,340,'#ff552000','#ff552046','#ff452990'));
  for(const edge of [x-w,x+w])rect(edge-2,y-335,4,335,qPeach);
  rect(x-w,y-12,w*2,12,'#46182b');rect(x-w*t,y-10,w*t*2,8,gold);
- for(let i=-1;i<=1;i++){
-  const cx=x+i*w*.62,cy=y-48-(1-t**4)*(300+Math.abs(i)*10);
-  ctx.save();ctx.translate(cx,cy);ctx.scale(.88,.88);
-  const trim=['#0b8e89','#1759b8','#0b8e89'][i+1];
-  for(const dx of [-28,24])rect(dx,-83,4,36,'#b7f9ff99');
-  for(const dx of [-29,12])rect(dx,35,17,12,ink);
-  cut(-41,-49,82,92,7,ink);rect(-37,-44,74,82,paper);
-  rect(-34,-54,68,12,trim);rect(-37,9,74,28,trim);
-  for(const dx of [-20,10])rect(dx,-24,10,16,ink);
-  rect(-12,-3,24,5,ink);text('君乐宝',0,22,19,paper);
-  ctx.restore();
+ const width=w*.44;
+ for(let i=0;i<4;i++){
+  const cx=x+(i-1.5)*w*.49,cy=y-14-width*.8-(1-t**4)*(260+Math.abs(i-1.5)*27);
+  const color=sponsorColors[i];
+  for(const side of [-1,1]){
+   const tx=cx+side*width*.28;
+   rect(tx-3,cy-width*.73-55,6,58,color+'bb');
+   rect(tx-2,cy-width*.73-70,4,9,paper);
+  }
+  drawCarton(i,cx,cy,width,(i-1.5)*.055*(1-t));
  }
  qFrame(413,168,614,82,gold,'#12132df5');
  text('招商引资  /  君乐宝战队    '+(s.total-s.left+1)+' / '+s.total,720,193,27,gold);

@@ -294,6 +294,25 @@ function controls(){
   }
  }
 }
+// 君乐宝战队共用一张透明图集。不同包装的边缘和瓶盖高度略有差异。
+const sponsorFrames=[[86,30,430,678],[609,30,430,678],[1125,16,435,692],[1652,37,446,671]];
+const sponsorColors=['#ff92ad','#aff261','#87f1d7','#62caff'];
+function drawCarton(id,x,y,width,angle){
+ const [sx,sy,sw,sh]=sponsorFrames[id],height=width*sh/sw;
+ ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+ ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+ ctx.drawImage(sprites[54],sx,sy,sw,sh,-width/2,-height/2,width,height);
+ ctx.restore();
+}
+function drawCartonShot(s){
+ const color=sponsorColors[s.carton];
+ for(let j=-1;j<=1;j++){
+  const length=j?55:92;
+  rect(s.x-s.d*13,s.y+j*17,-s.d*length,6,color+'aa');
+  rect(s.x-s.d*(length+25),s.y+j*17,-s.d*10,6,color);
+ }
+ drawCarton(s.carton,s.x,s.y,59,s.d*.23);
+}
 function draw(){
  if(phase==='tower'){drawTower();return}
  if(phase==='adventure'){drawCase();return}
@@ -522,7 +541,7 @@ function draw(){
   cut(p.x-33,ground+6,66,32,4,ink);
   text(playerTag(p.i),p.x,ground+21,23,colors[p.i],0,'center',1);
  }
- for(let s of shots)if(s.pulse)drawPulse(s);else if(s.bolt)drawBolt(s);else orb(s.x,s.y,s.i,1,s.d);
+ for(let s of shots)if(s.carton!=null)drawCartonShot(s);else if(s.pulse)drawPulse(s);else if(s.bolt)drawBolt(s);else orb(s.x,s.y,s.i,1,s.d);
  fx.forEach(effect);
  if(training&&practice.boxes&&phase==='play')drawTrainingBoxes();
  ctx.restore();
