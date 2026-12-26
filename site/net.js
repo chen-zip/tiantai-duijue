@@ -38,7 +38,8 @@ const gameKeys = new Set([...valid, 'Enter', 'Space', 'Escape', 'KeyC', 'KeyQ', 
 const physical = new Set();
 function routeKey(e) {
   const k = aliases[e.code] || e.code;
-  if ($('modePicker').open || e.target.tagName==='INPUT'||phase==='adventure') return;
+  if ($('guide').open || $('modePicker').open || e.target.tagName==='INPUT'||phase==='adventure') return;
+  if (phase==='home'&&(k==='KeyH'||e.target.closest?.('#guideEntry')))return;
   if (role === 'viewer' && !['KeyM','KeyV','KeyZ','F2','Tab'].includes(k)) {
     if (e.target.closest?.('nav,#netpanel,#netbtn')) return;
     e.stopImmediatePropagation(); return;

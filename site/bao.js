@@ -6,11 +6,11 @@ function baoFrame(p,k){
  const sheet=baoFrames[p.skin],frame=sheet[baoPose[k]];
  return {frame,scale:BAO_HEIGHT/sheet[0][3]};
 }
-function baoPortrait(skin,flip,x,y,size){
- ctx.save();ctx.translate(x+(flip?size:0),y);ctx.scale(flip?-1:1,1);
- rect(0,0,size,size,grad(0,size,skin?'#18386c':'#811546',skin?'#69e5ff':'#ff9557'));
- ctx.drawImage(sprites[43+skin],skin?78:86,6,196,196,0,0,size,size);
- ctx.restore()
+function baoPortrait(skin,flip,x,y,size,target=ctx){
+ target.save();target.translate(x+(flip?size:0),y);target.scale(flip?-1:1,1);
+ target.fillStyle=grad(0,size,skin?'#18386c':'#811546',skin?'#69e5ff':'#ff9557');target.fillRect(0,0,size,size);
+ target.drawImage(sprites[43+skin],skin?78:86,6,196,196,0,0,size,size);
+ target.restore()
 }
 
 // 脉冲共用普通弹道的飞行、对消、护罩和格挡逻辑。前两发轻推，末发击飞。

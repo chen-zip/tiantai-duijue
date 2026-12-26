@@ -17,6 +17,15 @@ for(const [,name] of page.matchAll(/<script src="([\w-]+\.js)"><\/script>/g)){
  vm.runInContext(src,context,{filename:name});
 }
 function checks(){
+ assert.equal(characterPages.length,roster.length);
+ for(const [i,[name,,subtitle,rows]] of characterPages.entries()){
+  assert.equal(name,roster[i].name);assert.ok(subtitle.includes(roster[i].skill));
+  assert.equal(rows[3][1],expertRules[i]);
+ }
+ for(const pages of guideSections)for(const [label,title,sub,rows] of pages){
+  assert.ok(label&&title&&sub&&rows.length);
+  for(const [heading,body] of rows)assert.ok(heading&&body);
+ }
  let seed=125;
  Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  function match(a=0,b=2,train=false){

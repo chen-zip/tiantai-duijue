@@ -55,6 +55,8 @@ function sync(){
  document.querySelector('main').classList.toggle('inCase',!!Q);
  $('caseEntry').hidden=!home||paused||!!demo||remoteCase();
  $('arena').hidden=$('caseEntry').hidden;
+ $('guideEntry').hidden=!home||paused||!!demo;
+ if($('guideEntry').hidden&&$('guide').open)$('guide').close();
  $('arena').querySelector('span').textContent=arenas[arenaIndex()].name;
  if(phase!=='adventure')canvas.style.cursor='';
  document.querySelector('main').classList.toggle('waitingRoom',home);
@@ -133,8 +135,10 @@ function toggleShake(){
 }
 $('shake').onclick=toggleShake;syncShake();
 window.addEventListener('keydown',e=>{
+ if($('guide').open||e.target.closest?.('#guide'))return;
  if(e.target.tagName==='INPUT'||e.target.closest?.('#modePicker')||$('modePicker').open)return;
  if(e.target.closest?.('#netpanel,#netbtn')&&['Space','Enter'].includes(e.code))return;
+ if(e.code==='KeyH'&&phase==='home'&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey){openGuide();return}
  if(viewing()&&!['KeyM','KeyV','KeyZ'].includes(e.code))return;
  if(!loaded||e.altKey||e.ctrlKey||e.metaKey)return;
  let k=aliases[e.code]||e.code;

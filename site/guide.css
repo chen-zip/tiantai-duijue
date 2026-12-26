@@ -1,0 +1,59 @@
+#guideEntry{left:7.4%;width:18%;top:65.7%;height:7.2%;color:#8af4df;border-color:#56c9ba;background:linear-gradient(120deg,#123a42,#211734)}
+#guide{width:92cqw;height:51cqw;max-height:96dvh;max-width:97vw;padding:0;overflow:hidden;background:#141028;color:#f9f6ff;border:.19cqw solid #977eb2;box-shadow:0 0 0 .45cqw #0b061c;font-size:1.5cqw}
+#guide::backdrop{background:#080620df}
+#guide[open]{display:grid;grid-template-rows:5.8cqw 1fr 4.1cqw}
+#guide *{touch-action:pan-y}
+#guide header,#guide footer,#guideTabs,#guide button,.guideTitle{display:flex;align-items:center}
+#guide header,#guide footer{background:#201936;padding:0 2cqw;gap:1.4cqw}
+#guide header{border-bottom:.14cqw solid #594873}
+#guide strong{font-size:2.3cqw;color:#ffdb56;letter-spacing:.15em;margin-right:1.7cqw}
+#guide button{position:relative;color:#d5cde9;font-weight:bold;border:.12cqw solid transparent;outline-offset:-.24cqw;line-height:1.25}
+#guide button:hover{color:#fff1a0;border-color:#ffe069}
+#guideTabs{gap:.7cqw}
+#guideTabs button,#guideClose,#guide footer button,.guideTitle button{padding:.55cqw 1.2cqw;background:#33294b;border-color:#635381}
+#guideClose{margin-left:auto}
+#guide button[aria-pressed=true]{background:#ffda50;color:#1c122c;border-color:#fff59c;box-shadow:inset 0 -.2cqw #df8c2d}
+.guideBody{display:grid;grid-template-columns:27cqw minmax(0,1fr);min-height:0}
+#guideList,#guidePage{position:relative;overflow:auto;scrollbar-width:thin;scrollbar-color:#786599 #1c1531;overscroll-behavior:contain}
+#guideList{padding:1.2cqw;display:grid;gap:.43cqw;align-content:start;border-right:.12cqw solid #45375f;background:#110d22}
+#guideList button{background:#282040;min-height:3.8cqw;gap:1.3cqw;justify-content:start;padding-left:1.25cqw}
+#guideList b{font:1.25cqw monospace;opacity:.7}
+#guideList.faces{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));align-content:stretch}
+#guideList.faces button{min-height:0;padding:.4cqw 0;flex-direction:column;gap:.32cqw;justify-content:center;font-size:1.18cqw}
+#guideList.faces span{white-space:nowrap}
+#guideList.faces canvas{width:5.6cqw;height:5.6cqw;background:#17112e}
+#guidePage{padding:1.8cqw 2.3cqw;background:linear-gradient(110deg,#211837,#131029)}
+.guideTitle{gap:1.3cqw;border-bottom:.15cqw solid #5f4c79;padding-bottom:1.2cqw}
+.guideTitle canvas{width:6.3cqw;height:6.3cqw;box-shadow:0 0 0 .14cqw #e5ac55}
+.guideTitle h2{font-size:2.6cqw;line-height:1.2;margin:0 0 .54cqw;color:#ffdc5c}
+.guideTitle small{display:block;color:#a399c4;font-size:1.4cqw}
+#guide .guideTitle button{order:2;margin-left:auto;color:#7dffec;border-color:#469e9c;background:#143436;font-size:1.4cqw}
+#guide dl{margin:0}
+#guide dt{font-size:1.4cqw;color:#68ebee;font-weight:bold;margin:1.03cqw 0 .24cqw}
+#guide dd{margin:0;font:1.41cqw/1.55 "Microsoft YaHei",sans-serif;color:#f4f1ff;user-select:text}
+#guide footer{border-top:.12cqw solid #594873;font-size:1.3cqw}
+#guide footer span{margin-right:auto;color:#b7afd3}
+#guideCount{color:#ffdc5c}
+@media(max-aspect-ratio:1/1){
+ #guide{width:96vw;height:92dvh;font-size:3.6vw;border:2px solid #977eb2}
+ #guide[open]{grid-template-rows:auto 1fr auto}
+ #guide header,#guide footer{padding:2.5vw;gap:1.5vw}
+ #guide strong,#guide footer span{display:none}
+ #guideTabs{gap:1vw}
+ #guideTabs button,#guideClose,#guide footer button,#guide .guideTitle button{padding:1.8vw;font-size:3.4vw}
+ .guideBody{grid-template-columns:100%;grid-template-rows:auto 1fr}
+ #guideList,#guideList.faces{display:flex;overflow-x:auto;padding:2vw;gap:1vw;touch-action:pan-x}
+ #guideList button,#guideList.faces button{flex:none;padding:1.6vw 2vw;min-height:9vw;gap:1vw;font-size:3.4vw;touch-action:pan-x}
+ #guideList button *{touch-action:pan-x}
+ #guideList b{display:none}
+ #guideList.faces canvas{width:11vw;height:11vw}
+ #guidePage{padding:3vw 4vw}
+ .guideTitle{gap:2vw;padding-bottom:3vw}
+ .guideTitle canvas{width:13vw;height:13vw}
+ .guideTitle h2{font-size:5vw}
+ .guideTitle small,#guide footer{font-size:3.35vw}
+ #guide .guideTitle button{white-space:nowrap}
+ #guide dt{font-size:3.8vw;margin:3.5vw 0 1vw}
+ #guide dd{font-size:4vw}
+ #guide footer{justify-content:space-around}
+}

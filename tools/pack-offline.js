@@ -27,7 +27,7 @@ const game = source
 const html = read('index.html')
   .replace('</title>', ' · 离线试玩版 v5</title>')
   .replace('url(font.woff2)', () => 'url(' + embed('font.woff2') + ')')
-  .replace('<link rel="stylesheet" href="practice.css">', () => '<style>\n' + read('practice.css') + '\n</style>')
+  .replace(/<link rel="stylesheet" href="(practice|guide)\.css">/g, (_, name) => '<style>\n' + read(name+'.css') + '\n</style>')
   .replace(/<script async src="https:[^"]*workbuddy-analytics[^"]*"><\/script>/, '')
   .replace('<script src="net.js"></script>', '')
   .replace(/<script src="([\w-]+)\.js"><\/script>/g, (_, name) => {

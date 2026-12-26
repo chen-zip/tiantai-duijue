@@ -19,16 +19,16 @@ const tips=[
  ['立即回 40 血，8 秒内再吃 3 口','勾拳或踢击命中回 20，间隔 1 秒'],
  ['连击、变招、完美格挡和破防积累违规值','满 50 可封禁附近对手 2 秒']
 ];
-function portrait(role,side,x,y,size,bear=false,owner=side){
- if(role===FISH||role===CLAUDE)return duoPortrait(role,side,x,y,size);
- if(role===BAO)return baoPortrait((phase==='select'?draftSkin:baoSkin)[owner],side,x,y,size);
+function portrait(role,side,x,y,size,bear=false,owner=side,target=ctx){
+ if(role===FISH||role===CLAUDE)return duoPortrait(role,side,x,y,size,target);
+ if(role===BAO)return baoPortrait((phase==='select'?draftSkin:baoSkin)[owner],side,x,y,size,target);
  const image=sprites[role===8?40:role===7?37:role===6?32:role===5?28:role===4?24:([3,13,6,19][role]??22)];
  const length=role===1?875:role===3?(bear?547:805):Math.min(image.width,image.height);
  const sx=role===7?0:role===1?(bear?899:0):role===3?(bear?1050:28):(image.width-length)/2;
  const flip=role===2?!side:side;
- ctx.save();ctx.translate(x+(flip?size:0),y);ctx.scale(flip?-1:1,1);
- ctx.drawImage(image,sx,role===3?(bear?20:0):(image.height-length)/2,length,length,0,0,size,size);
- ctx.restore();
+ target.save();target.translate(x+(flip?size:0),y);target.scale(flip?-1:1,1);
+ target.drawImage(image,sx,role===3?(bear?20:0):(image.height-length)/2,length,length,0,0,size,size);
+ target.restore();
 }
 function enterSelect(team=!!relay){
  if(phase==='select')return;
